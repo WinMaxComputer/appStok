@@ -47,6 +47,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
 
     Route::get('/stok/stok-fifo', [App\Http\Controllers\barangController::class, 'stokFifo']);
     Route::get('/stok/serial', [App\Http\Controllers\SerialInventoryController::class, 'stock']);
+    Route::get('/stok/nilai-tersedia', [App\Http\Controllers\InventoryValuationController::class, 'current']);
+    Route::get('/stok/nilai-fifo', [App\Http\Controllers\InventoryValuationController::class, 'show']);
     Route::get('/stok/serial-terjual', [App\Http\Controllers\SerialInventoryController::class, 'sold']);
     Route::get('/stok/serial-tracking', [App\Http\Controllers\SerialInventoryController::class, 'tracking']);
 

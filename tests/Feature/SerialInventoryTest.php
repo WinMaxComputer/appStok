@@ -275,6 +275,150 @@ class SerialInventoryTest extends TestCase
         $this->assertSame([], $items['BIASA']['serial_numbers']);
     }
 
+    public function test_current_stock_valuation_uses_fifo_and_estimates_unmatched_stock()
+    {
+        Schema::table('tblpersediaan', function (Blueprint $table) {
+            $table->decimal('lastPrice', 10, 2)->nullable();
+        });
+        DB::table('tblpersediaan')->where('kdPersediaan', 'BRG')->update(['stokPersediaan' => 5, 'lastPrice' => 300]);
+        insert_fifo('2025-02-01', 'BRG', 'BELI-2', 1, 200, 200);
+        DB::table('tblpersediaan')->insert([
+            ['kdPersediaan' => 'EXCESS', 'stokPersediaan' => 3, 'lastPrice' => 300],
+            ['kdPersediaan' => 'MATCH', 'stokPersediaan' => 2, 'lastPrice' => 300],
+            ['kdPersediaan' => 'MISSING', 'stokPersediaan' => 2, 'lastPrice' => 100],
+            ['kdPersediaan' => 'ZERO', 'stokPersediaan' => 0, 'lastPrice' => null],
+        ]);
+        insert_fifo('2025-01-01', 'EXCESS', 'BELI-1', 2, 150, 300);
+        insert_fifo('2025-02-01', 'EXCESS', 'BELI-2', 2, 250, 500);
+        $matched = insert_fifo('2025-01-01', 'MATCH', 'BELI-1', 2, 125, 250);
+        insert_trans_stok('HILANG', $matched, 1, 125);
+
+        $this->withoutMiddleware();
+        $response = $this->getJson('/api/stok/nilai-tersedia')->assertOk()
+            ->assertJsonPath('complete', true)->assertJsonPath('estimated_count', 3);
+        $items = collect($response->json('data'))->keyBy('kdPersediaan');
+        $this->assertEquals(2100, $response->json('subtotal'));
+        $this->assertEquals(1000, $items['BRG']['value']);
+        $this->assertEquals(650, $items['EXCESS']['value']);
+        $this->assertEquals(250, $items['MATCH']['value']);
+        $this->assertSame('fifo', $items['MATCH']['status']);
+        $this->assertEquals(200, $items['MISSING']['value']);
+        $this->assertEquals(0, $items['ZERO']['value']);
+    }
+
+    public function test_current_stock_valuation_flags_missing_cost_and_invalid_stock()
+    {
+        Schema::table('tblpersediaan', function (Blueprint $table) {
+            $table->decimal('lastPrice', 10, 2)->nullable();
+        });
+        DB::table('tblpersediaan')->insert([
+            ['kdPersediaan' => 'NO-COST', 'stokPersediaan' => 3, 'lastPrice' => 0],
+            ['kdPersediaan' => 'NEGATIVE', 'stokPersediaan' => -1, 'lastPrice' => 100],
+            ['kdPersediaan' => 'BAD-FIFO', 'stokPersediaan' => 1, 'lastPrice' => 100],
+            ['kdPersediaan' => 'BAD-DATE', 'stokPersediaan' => 1, 'lastPrice' => 100],
+            ['kdPersediaan' => 'NEG-FIFO', 'stokPersediaan' => 1, 'lastPrice' => 100],
+            ['kdPersediaan' => 'FREE', 'stokPersediaan' => 1, 'lastPrice' => null],
+        ]);
+        insert_fifo('2025-01-01', 'BAD-FIFO', 'BELI-X', 1, -10, -10);
+        insert_fifo('0000-00-00', 'BAD-DATE', 'BELI-X', 2, 10, 20);
+        insert_fifo('2025-01-01', 'NEG-FIFO', 'BELI-X', -1, 10, -10);
+        insert_fifo('2025-01-01', 'FREE', 'BELI-X', 1, 0, 0);
+
+        $this->withoutMiddleware();
+        $response = $this->getJson('/api/stok/nilai-tersedia')->assertOk()
+            ->assertJsonPath('complete', false)->assertJsonPath('incomplete_count', 5);
+        $items = collect($response->json('data'))->keyBy('kdPersediaan');
+        $this->assertEquals(200, $response->json('subtotal'));
+        $this->assertSame('missing_price', $items['NO-COST']['status']);
+        $this->assertSame('invalid_stock', $items['NEGATIVE']['status']);
+        $this->assertSame('invalid_fifo_price', $items['BAD-FIFO']['status']);
+        $this->assertSame('invalid_fifo_date', $items['BAD-DATE']['status']);
+        $this->assertSame('invalid_stock', $items['NEG-FIFO']['status']);
+        $this->assertNull($items['NO-COST']['value']);
+        $this->assertEquals(0, $items['FREE']['value']);
+    }
+
+    private function createValuationHeaders(): void
+    {
+        Schema::create('tblpenjualan', function (Blueprint $table) {
+            $table->string('noPenjualan');
+            $table->dateTime('tglPenjualan')->nullable();
+        });
+        Schema::create('tblopnum', function (Blueprint $table) {
+            $table->string('kdOpnum');
+            $table->dateTime('tglOpnum')->nullable();
+        });
+        Schema::create('tblheader_aplusan', function (Blueprint $table) {
+            $table->string('kd_trans');
+            $table->dateTime('tgl_trans')->nullable();
+        });
+    }
+
+    public function test_fifo_valuation_reconstructs_end_of_day_using_transaction_dates()
+    {
+        $this->createValuationHeaders();
+        $first = DB::table('tblstok_fifo')->value('id');
+        DB::table('tblstok_fifo')->where('id', $first)->update(['stok' => 1.5]);
+        $second = insert_fifo('2025-02-01', 'BRG', 'BELI-2', 2, 175, 525);
+        insert_fifo('2025-04-01', 'BRG', 'BELI-3', 2, 500, 1000);
+        DB::table('tblpersediaan')->update(['stokPersediaan' => 5.5]);
+        DB::table('tblpenjualan')->insert([
+            ['noPenjualan' => 'JUAL-1', 'tglPenjualan' => '2025-03-11 00:00:00'],
+            ['noPenjualan' => 'JUAL-2', 'tglPenjualan' => '2025-03-10 23:59:59'],
+        ]);
+        insert_trans_stok('JUAL-1', $first, 1, 100);
+        insert_trans_stok('JUAL-2', $second, 1, 175);
+
+        $this->withoutMiddleware();
+        $response = $this->getJson('/api/stok/nilai-fifo?date=2025-03-10')->assertOk()
+            ->assertJsonPath('complete', true)
+            ->assertJsonPath('data.0.kdPersediaan', 'BRG');
+        $this->assertEquals(600, $response->json('subtotal'));
+        $this->assertEquals(600, $response->json('data.0.fifo_value'));
+        $this->getJson('/api/stok/nilai-fifo?date=bad')->assertUnprocessable();
+        $this->getJson('/api/stok/nilai-fifo?date=2999-01-01')->assertUnprocessable();
+    }
+
+    public function test_fifo_valuation_marks_unresolved_movements_and_missing_layers_incomplete()
+    {
+        $this->createValuationHeaders();
+        $first = DB::table('tblstok_fifo')->value('id');
+        DB::table('tblpenjualan')->insert(['noPenjualan' => 'SAMA', 'tglPenjualan' => '2025-03-11']);
+        DB::table('tblopnum')->insert(['kdOpnum' => 'SAMA', 'tglOpnum' => '2025-03-11']);
+        insert_trans_stok('SAMA', $first, 1, 100);
+        insert_trans_stok('HILANG', $first, 1, 100);
+        insert_trans_stok('HILANG', 999, 1, 100);
+        DB::table('tblpersediaan')->insert(['kdPersediaan' => 'LAIN', 'stokPersediaan' => 3]);
+        insert_fifo('2025-01-01', 'TANPA-BARANG', 'BELI-X', 1, 50, 50);
+
+        $this->withoutMiddleware();
+        $response = $this->getJson('/api/stok/nilai-fifo?date=2025-03-10')->assertOk()
+            ->assertJsonPath('complete', false)
+            ->assertJsonPath('incomplete_count', 2)
+            ->assertJsonPath('orphan_layers', true)
+            ->assertJsonPath('orphan_movements', true);
+        $this->assertNull($response->json('data.0.fifo_value'));
+        $this->assertEquals(0, $response->json('subtotal'));
+    }
+
+    public function test_fifo_valuation_uses_stocktake_and_nozzle_transaction_dates()
+    {
+        $this->createValuationHeaders();
+        $first = DB::table('tblstok_fifo')->value('id');
+        DB::table('tblstok_fifo')->where('id', $first)->update(['stok' => 0]);
+        DB::table('tblpersediaan')->update(['stokPersediaan' => 0]);
+        DB::table('tblopnum')->insert(['kdOpnum' => 'OP-1', 'tglOpnum' => '2025-03-11']);
+        DB::table('tblheader_aplusan')->insert(['kd_trans' => 'NOS-1', 'tgl_trans' => '2025-03-12']);
+        insert_trans_stok('OP-1', $first, 1, 100);
+        insert_trans_stok('NOS-1', $first, 1, 100);
+
+        $this->withoutMiddleware();
+        $before = $this->getJson('/api/stok/nilai-fifo?date=2025-03-10')->assertOk()->assertJsonPath('complete', true);
+        $after = $this->getJson('/api/stok/nilai-fifo?date=2025-03-11')->assertOk()->assertJsonPath('complete', true);
+        $this->assertEquals(200, $before->json('subtotal'));
+        $this->assertEquals(100, $after->json('subtotal'));
+    }
+
     public function test_sold_serials_include_sale_and_customer_but_not_available_or_missing_items()
     {
         Schema::create('tblpenjualan', function (Blueprint $table) {
@@ -329,6 +473,8 @@ class SerialInventoryTest extends TestCase
         $this->getJson('/api/stok/serial')->assertUnauthorized();
         $this->getJson('/api/stok/serial-terjual')->assertUnauthorized();
         $this->getJson('/api/stok/serial-tracking')->assertUnauthorized();
+        $this->getJson('/api/stok/nilai-fifo?date=2025-03-10')->assertUnauthorized();
+        $this->getJson('/api/stok/nilai-tersedia')->assertUnauthorized();
     }
 
     public function test_tracking_includes_purchase_receipt_and_unresolved_origins_for_all_statuses()

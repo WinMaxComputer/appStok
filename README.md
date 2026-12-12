@@ -36,6 +36,29 @@ Migrasi ini memerlukan tabel `tblbarang` dan `tblstok_fifo` yang sudah tersedia.
 Fitur ini membutuhkan pengujian dengan salinan data nyata sebelum penggunaan
 operasional, terutama untuk data stok lama dan pembatalan transaksi.
 
+## Nilai persediaan FIFO
+
+Menu **Persediaan** juga menampilkan nilai seluruh stok tersedia saat ini.
+Nilai menggunakan sisa lapisan FIFO. Jika jumlah FIFO kurang, selisihnya
+ditaksir dengan harga beli terakhir; jika FIFO berlebih, lapisan terbaru
+digunakan sampai sejumlah stok tersedia. Barang yang ditaksir ditandai.
+Harga beli terakhir kosong atau nol, stok negatif, atau lapisan FIFO yang
+bermasalah membuat nilai barang belum dapat dihitung dan total menjadi subtotal.
+Nilai estimasi bukan saldo jurnal dan perlu direkonsiliasi.
+
+Pada menu **Persediaan**, pilih tanggal lalu tekan **Hitung nilai**. Nilai tiap
+barang dan total dihitung dari sisa lapisan FIFO pada akhir tanggal tersebut,
+dengan mengembalikan mutasi setelahnya menggunakan tanggal penjualan, opname,
+atau aplusan. Stok dan serial yang ditampilkan tetap menunjukkan kondisi saat ini.
+
+Nilai tersebut merupakan rekonstruksi dari data yang masih tersedia, bukan saldo
+jurnal. Transaksi atau barang yang telah diubah atau dihapus tidak selalu dapat
+direkonstruksi. Mutasi tanpa tanggal yang pasti, lapisan atau mutasi yang
+kehilangan referensinya, serta jumlah FIFO saat ini yang tidak sesuai persediaan
+ditandai sebagai data belum lengkap; total yang ditampilkan hanya subtotal yang
+dapat dihitung. Bandingkan dengan seluruh akun persediaan pada neraca untuk
+tanggal yang sama dan periksa selisihnya sebelum digunakan secara operasional.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
