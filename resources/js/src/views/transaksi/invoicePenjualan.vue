@@ -50,9 +50,9 @@
 
                                                         <div class="col-sm-41 align-self-left">
                                                             <div class="invoice-company-meta">
-                                                                <div class="inv-street-addr">Jln Raya Kutuh No.8 Tabanan - Bali</div>
-                                                                <div class="inv-email-address">theswamerta@gmail.com</div>
-                                                                <div class="inv-email-address">+6285 9361 00511</div>
+                                                                <div class="inv-street-addr">Jln Jepun Bali No.10X Lukluk, Mengwi Badung - Bali</div>
+                                                                <div class="inv-email-address">info@winmaxbali.id</div>
+                                                                <div class="inv-email-address">+6281 8688 114</div>
                                                                 <div class="inv-email-address">Term: {{ typeBayar === '0' ? 'Cash' : 'Kredit' }} <span v-if="typeBayar === '1'">Tempo {{ new Date(jthTempo).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) }}</span></div>
                                                             </div>
                                                         </div>
@@ -125,8 +125,8 @@
                                                     <div class="invoice-summary-row">
                                                         <div class="invoice-summary-col invoice-summary-col--notes">
                                                             <div class="invoice-bank-box">
-                                                                <div class="inv-email-address">Rek BCA : 7724022244<br> An : Ni Putu Ita Liantika Oktia Dewi</div>
-                                                                <div class="inv-email-address">Invoice ini sudah di ttd secara digital oleh Swamerta Supplier<br>Terima kasih</div>
+                                                                <div class="inv-email-address">Rek BCA : 2360315331<br> An : I Nyoman Rihan Adi</div>
+                                                                <div class="inv-email-address">Invoice ini sudah di ttd secara digital oleh WinMax Bali<br>Terima kasih</div>
                                                             </div>
                                                         </div>
                                                         <div class="invoice-summary-col invoice-summary-col--signature">
@@ -337,51 +337,7 @@
     };
 
     const printInvoice = () => {
-        const element = document.getElementById('element-to-print');
-        if (!element) {
-            return;
-        }
-
-        const printWindow = window.open('', '_blank', 'noopener,noreferrer,width=1100,height=900');
-        if (!printWindow) {
-            return;
-        }
-
-        const printStyles = `
-            <style>
-                * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                body { margin: 0; font-family: Arial, sans-serif; color: #111827; background: #fff; }
-                .print-shell { padding: 8mm; }
-                .invoice-container, .invoice-inbox, .content-section { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
-                .company-logo { max-height: 54px; width: auto; }
-                .inv-email-address, .inv-street-addr, .inv-created-date { font-size: 11px; line-height: 1.35; }
-                .table-responsive { overflow: visible !important; }
-                table { width: 100% !important; border-collapse: collapse; }
-                th { padding: 8px 10px; border-top: 1.5px solid #0f172a; border-bottom: 1.5px solid #0f172a; text-align: left; font-size: 11px; }
-                td { padding: 6px 10px; font-size: 11px; vertical-align: top; }
-                tbody tr:not(:last-child) td { border-bottom: 1px solid #e5e7eb; }
-                .text-end { text-align: right !important; }
-                .invoice-summary-block { margin-top: 14px; }
-                .invoice-summary-row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: nowrap; gap: 16px; }
-                .invoice-summary-col--notes { flex: 1 1 auto; min-width: 0; }
-                .invoice-summary-col--signature { flex: 0 0 160px; }
-                .invoice-summary-col--totals { flex: 0 0 260px; }
-                .invoice-total-box { border-top: 1.5px solid #0f172a; padding-top: 6px; }
-                .invoice-total-line { display: flex; justify-content: space-between; padding: 2px 0; }
-                .invoice-total-line--grand { border-top: 1px solid #0f172a; margin-top: 3px; padding-top: 4px; font-weight: 700; }
-                .invoice-signature-box { margin-top: 0; }
-                .invoice-signature-image { max-height: 90px; }
-                .btn, .modal, .modal-backdrop { display: none !important; }
-                tr, img, svg { page-break-inside: avoid; }
-                @page { size: A4 portrait; margin: 8mm; }
-            </style>
-        `;
-
-        printWindow.document.open();
-        printWindow.document.write(`<!doctype html><html><head><title>Print Invoice</title>${printStyles}</head><body><div class="print-shell">${element.outerHTML}</div></body></html>`);
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => printWindow.print(), 250);
+        window.print();
     };
 
     const openModal = () => {

@@ -771,7 +771,7 @@
                 divpajak.value = false
                 
                 store.commit('setIdnota', response.data.data )
-                router.push({ name: 'invoice-penjualan' });
+                router.push({ name: store.state.auth.user === 'root' ? 'invoice-penjualan-max' : 'invoice-penjualan' });
             }
             console.log(response.data)
         }).catch(error => {

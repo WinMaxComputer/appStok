@@ -43,7 +43,7 @@
                             </div>
                             <div class="text-center user-info">
                                 <img src="@/assets/images/user.jpg" alt="avatar" />
-                                <p class="">Swamerta</p>
+                                <p class="">WinMax Bali</p>
                             </div>
                             <div class="user-info-list">
                                 <div class="">
