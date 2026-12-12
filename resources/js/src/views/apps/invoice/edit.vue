@@ -28,7 +28,7 @@
                                                 <input ref="fl_profile" type="file" class="d-none" accept="image/*" @change="change_file" />
                                                 <img
                                                     v-if="selected_file"
-                                                    :src="selected_file ? selected_file : require('@/assets/images/user-profile.jpeg')"
+                                                    :src="selected_file ? selected_file : require('@/assets/images/user.jpg')"
                                                     alt="profile"
                                                     class="profile-preview"
                                                     @click="$refs.fl_profile.click()"

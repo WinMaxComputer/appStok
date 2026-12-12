@@ -10,6 +10,7 @@ use App\Models\Penjualan;
 use App\Models\GeneralLedger;
 use App\Models\KuponPenjualan;
 use App\Models\Bayarjual;
+use App\Services\SerialInventory;
 class penjualanController extends Controller
 {
     private function assertBalanced(array $entries, string $context = 'Jurnal Penjualan'): void
@@ -29,6 +30,7 @@ class penjualanController extends Controller
 
     private function rollbackEditPenjualan(string $noNota): void
     {
+        SerialInventory::restoreSale($noNota);
         $gl = DB::table('general_ledger')->where('order_no', $noNota)->get();
         for ($i = 0; $i < count($gl); $i++) {
             DB::table('general_ledger')->where('notrans', $gl[$i]->notrans)->delete();
@@ -169,6 +171,11 @@ class penjualanController extends Controller
                         $nmBarang = $detpem[$i]['nmBarang'];
                         $qty = $detpem[$i]['qty'];
                         $hrg = $detpem[$i]['hrgJual'];
+                        $barangSerial = DB::table('tblbarang')->where('kdBarang', $kdBarang)->lockForUpdate()->first();
+                        if ($barangSerial && $barangSerial->serial_enabled) {
+                            SerialInventory::quantity($qty);
+                            SerialInventory::assertConsistent($kdBarang);
+                        }
                         $brg = DB::table('tblpersediaan')->where('kdPersediaan', $kdBarang)->first();
                         $oldStok = $brg->stokPersediaan;
                         DB::table('tblpersediaan')->where('kdPersediaan', $kdBarang)->update([
@@ -192,7 +199,8 @@ class penjualanController extends Controller
                         $sisa = $qty;
                         // $qty = $total_liter;
                         while ($sisa > 0 ) {
-                            $data_tr = DB::select(" SELECT * FROM tblstok_fifo WHERE kd_barang = '$kdBarang' AND stok > 0 ORDER by tgl ASC");
+                            $data_tr = DB::table('tblstok_fifo')->where('kd_barang', $kdBarang)
+                                ->where('stok', '>', 0)->orderBy('tgl')->orderBy('id')->lockForUpdate()->get();
                             foreach ($data_tr as $tr) {
                                 $id = $tr->id;
                                 $stok = $tr->stok;
@@ -210,6 +218,9 @@ class penjualanController extends Controller
                                 }
 
                                 $total_hpp += $qty_pakai * $harga;
+                                if ($barangSerial && $barangSerial->serial_enabled) {
+                                    SerialInventory::sellLayer($kdBarang, $id, $qty_pakai, $noNota);
+                                }
                                 insert_trans_stok($noNota, $id, $qty_pakai, $harga);
 
                                 $stok_update = $stok - $qty_pakai;
@@ -223,8 +234,9 @@ class penjualanController extends Controller
                             }
                             // Refresh data_tr in case stok has changed
                             if ($sisa > 0) {
-                                $data_tr = DB::select("SELECT * FROM tblstok_fifo WHERE kd_barang = '$kdBarang' AND stok > 0 ORDER by tgl ASC");
-                                if (empty($data_tr)) {
+                                $data_tr = DB::table('tblstok_fifo')->where('kd_barang', $kdBarang)
+                                    ->where('stok', '>', 0)->orderBy('tgl')->orderBy('id')->lockForUpdate()->get();
+                                if ($data_tr->isEmpty()) {
                                     throw new \Exception("Stok Kurang");
                                 }
                             }
@@ -469,7 +481,6 @@ class penjualanController extends Controller
 
                 // DB::commit();
             });
-            DB::commit();
             if(is_null($exception)) {
                 // $lastInsertId = DB::getPdo()->lastInsertId();
                 // $lastInsert = DB::table('tblpenjualan')->where('noPenjualan', $noNota)->first();
@@ -485,6 +496,8 @@ class penjualanController extends Controller
                     'message' => 'Post Gagal Diupdate!',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             //DB::rollback();
             // something went wrong
@@ -588,6 +601,11 @@ class penjualanController extends Controller
         $dataD = PenjualanDetail::where('r_noPenjualan', $noPenjualan)->join('tblbarang', 'tblpenjualan_detail.r_kdBarang', 'tblbarang.kdBarang')
         ->select('tblbarang.kdBarang', 'tblbarang.nmBarang', 'tblbarang.accid', 'tblbarang.accid_persediaan', 'tblbarang.accid_hpp' ,'tblpenjualan_detail.*')
         ->get();
+        foreach ($dataD as $detail) {
+            $detail->serial_numbers = DB::table('tblbarang_serial')->where('kd_barang', $detail->kdBarang)
+                ->where('out_type', 'sale')->where('out_ref', $noPenjualan)
+                ->orderBy('id')->pluck('serial_number');
+        }
         $dataJ = PenjualanDetailJasa::where('r_noPenjualan', $noPenjualan)
         ->join('tbljasa', 'tblpenjualan_detail_jasa.r_kdJasa', 'tbljasa.kdJasa')
         ->select('tbljasa.kdJasa', 'tbljasa.nmJasa', 'tbljasa.accid', 'tbljasa.accid_jasa' ,'tblpenjualan_detail_jasa.*')

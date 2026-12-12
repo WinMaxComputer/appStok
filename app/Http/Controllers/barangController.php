@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SerialInventory;
+
 use Illuminate\Http\Request;
 use App\Models\Barang;
 use App\Models\Bbm;
@@ -74,7 +76,7 @@ class barangController extends Controller
     {
         $posts = Persediaan::join('tblkategori', 'tblpersediaan.ktgPersediaan', '=', 'tblkategori.kodeKtg')
                 ->join('tblbarang', 'tblbarang.kdBarang', 'tblpersediaan.kdPersediaan')
-                ->get(['tblpersediaan.*', 'tblbarang.accid','tblbarang.accid_persediaan','tblkategori.namaKtg']);
+                ->get(['tblpersediaan.*', 'tblbarang.accid','tblbarang.accid_persediaan','tblbarang.serial_enabled','tblkategori.namaKtg']);
         //$posts = Barang::latest()->get();
         $count = Barang::count();
         return response([
@@ -170,6 +172,9 @@ class barangController extends Controller
     public function destroy($id)
     {
         $post = Barang::findOrFail($id);
+        if ($post->serial_enabled) {
+            return response()->json(['message' => 'Barang berserial tidak dapat dihapus.'], 422);
+        }
         Persediaan::where('kdPersediaan', $post->kdBarang)->delete();
         // $kodebarang = $post->kdBarang;
         
@@ -195,6 +200,9 @@ class barangController extends Controller
                 $userOpnum = $request[0]['userOpnum'];
                 $totalOpnum = 0 ; // $request[0]['totalOpnum'];
                 $tglOpnum = date("Y-m-d", strtotime($request[0]['tglOpnum']));
+                if (DB::table('tblopnum')->where('kdOpnum', $kdOpnum)->exists()) {
+                    throw new \InvalidArgumentException('Nomor opname sudah digunakan.');
+                }
                 
 
                 OpnumDetail::where('r_opnum', $kdOpnum)->delete();
@@ -206,6 +214,24 @@ class barangController extends Controller
                         $qty = $detop[$i]['qty'];
                         $posting = $detop[$i]['posting'];
                         $selisih = $detop[$i]['selisih'];
+                        $barangSerial = DB::table('tblbarang')->where('kdBarang', $kdBarang)->lockForUpdate()->first();
+                        if ($barangSerial && $barangSerial->serial_enabled) {
+                            $oldStock = DB::table('tblpersediaan')->where('kdPersediaan', $kdBarang)->value('stokPersediaan');
+                            $total_hpp = SerialInventory::stocktake($kdBarang, $kdOpnum, $tglOpnum, $detop[$i]);
+                            $selisih = $oldStock - SerialInventory::quantity($qty);
+                            OpnumDetail::insert([[
+                                'r_opnum' => $kdOpnum,
+                                'r_kdPersediaan' => $kdBarang,
+                                'nmPersediaan' => $nmBarang,
+                                'selisihOpnum' => $selisih,
+                                'nilaiOpnum' => $total_hpp,
+                                'keteranganOpnum' => $detop[$i]['keterangan'],
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]]);
+                            $totalOpnum += $total_hpp;
+                            continue;
+                        }
                         // $total = $detop[$i]['total'];
                         // $hrg = $detop[$i]['hrgJual'];
 
@@ -393,7 +419,6 @@ class barangController extends Controller
                     
 
 
-            DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -408,6 +433,8 @@ class barangController extends Controller
                     'message' => 'Post Gagal Diupdate!',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             DB::rollback();
             // something went wrong
@@ -609,6 +636,7 @@ class barangController extends Controller
         try{
             $exception = DB::transaction(function() use ($request){
                 
+                DB::table('tblbarang_serial')->truncate();
                 DB::table('tblstok_fifo')->truncate();
                 DB::table('tblstokbbm_hpp')->truncate();                
                 DB::table('tbltera_detail')->truncate();

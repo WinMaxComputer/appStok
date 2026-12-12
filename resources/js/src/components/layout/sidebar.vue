@@ -134,6 +134,9 @@
                             <router-link to="/persediaan" @click="toggleMobileMenu">PERSEDIAAN</router-link>
                         </li>
                         <li>
+                            <router-link to="/tracking-serial" @click="toggleMobileMenu">TRACKING SERIAL</router-link>
+                        </li>
+                        <li>
                             <router-link to="/inventaris" @click="toggleMobileMenu">INVENTARIS</router-link>
                         </li>
                         <li>
@@ -299,9 +302,6 @@
                         </li>
                         <li>
                             <router-link to="/laporan/cash-flow" @click="toggleMobileMenu">ARUS KAS</router-link>
-                        </li>
-                        <li>
-                            <router-link to="/auth/lockscreen-boxed" @click="toggleMobileMenu">LOCK</router-link>
                         </li>
                         
                     </ul>

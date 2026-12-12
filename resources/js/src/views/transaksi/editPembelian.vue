@@ -174,7 +174,10 @@
                                                     </thead>
                                                     <tbody>
                                                         <tr v-for="item in cartItems" :key="item.kdBarang">
-                                                            <td class="description">{{ item.nmBarang }}</td>
+                                                            <td class="description">
+                                                                {{ item.nmBarang }}
+                                                                <textarea v-if="item.serial_enabled" v-model="item.serial_text" @input="saveSerialText(item)" class="form-control form-control-sm mt-1" rows="3" placeholder="Satu serial number per baris"></textarea>
+                                                            </td>
                                                             <td class="rate">{{ new Intl.NumberFormat().format(item.hrgPokok) }}</td>
                                                             <td class="description">
                                                                 <input type="number" v-model="item.qty" style="min-width: 50px;" @keypress="onlyNumber" @keyup="updateItemQty(item.kdBarang, item.qty)" />
@@ -614,6 +617,7 @@
                 const priceNum = Math.max(0, Number(row.hrgPokok || 0));
                 return {
                     ...row,
+                    serial_numbers: row.serial_enabled ? (row.serial_text || '').split(/\r?\n/).map((value) => value.trim()).filter(Boolean) : undefined,
                     qty: qtyNum,
                     hrgPokok: priceNum,
                     total: qtyNum * priceNum,
@@ -710,7 +714,6 @@
         })
         .catch(error => {
             // console.log('error: ', error)
-            showToast('error', 'Gagal memperbarui pembelian');
             return
         })
     }
@@ -726,6 +729,8 @@
                     // id: 1, 
                     kdBarang:brgArr[i].kdBarang, 
                     nmBarang:brgArr[i].nmBarang,
+                    serial_enabled: brgArr[i].serial_enabled,
+                    serial_text: (brgArr[i].serial_numbers || []).join('\n'),
                     accid_persediaan:brgArr[i].accid_persediaan,
                     hrgPokok:brgArr[i].hrgBeli,
                     qty:brgArr[i].qty,
@@ -842,6 +847,8 @@
                 cartItems.value.push({
                     kdBarang:brg.kdPersediaan, 
                     nmBarang:brg.nmPersediaan,
+                    serial_enabled: brg.serial_enabled,
+                    serial_text: '',
                     accid_persediaan:brg.accid_persediaan,
                     hrgPokok:brg.lastPrice,
                     qty:Number(qty.value || 0),
@@ -873,6 +880,15 @@
             .catch(() => {
                 showToast('error', 'Terjadi kesalahan saat memeriksa barang');
             });
+    }
+
+    function saveSerialText(item) {
+        const saved = getCurrentCartItems();
+        const row = saved.find((entry) => entry.kdBarang === item.kdBarang);
+        if (row) {
+            row.serial_text = item.serial_text;
+            setCurrentCartItems(saved);
+        }
     }
 
     function updateItemQty (barcode, qty) {

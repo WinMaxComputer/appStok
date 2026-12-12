@@ -1,6 +1,14 @@
 //store/modules/auth.js
 
 import axios from 'axios';
+
+const serialRequestConfig = (detail) => {
+    if (Array.isArray(detail[1]) && detail[1].some((item) => Array.isArray(item.serial_numbers))) {
+        return { headers: { 'Content-Type': 'application/json' } };
+    }
+    return {};
+};
+
 const state = {
     pembelian: [],
     penjualan:[],
@@ -52,7 +60,7 @@ const actions = {
     async CreatePembelian({dispatch}, detail) {
         let response
         try {
-            response = await axios.post('/api/store/pembelian', detail)
+            response = await axios.post('/api/store/pembelian', detail, serialRequestConfig(detail))
             localStorage.setItem('cartItemsP', '[]')
             const toast = window.Swal.mixin({
                 toast: true,
@@ -78,7 +86,7 @@ const actions = {
             });
             toast.fire({
                 title: 'Error!',
-                text: 'Mohon Lengkapi Data',
+                text: ex.response?.data?.message || 'Mohon Lengkapi Data',
                 icon: 'error',
                 // confirmButtonText: 'Cool',
                 padding: '2em'
@@ -90,7 +98,7 @@ const actions = {
     async CreateBarangDatang({dispatch}, detail) {
         let response
         try {
-            response = await axios.post('/api/store/barang-datang', detail)
+            response = await axios.post('/api/store/barang-datang', detail, serialRequestConfig(detail))
             localStorage.setItem('cartItemsP', '[]')
             const toast = window.Swal.mixin({
                 toast: true,
@@ -220,7 +228,7 @@ const actions = {
             });
             toast.fire({
                 title: 'Error!',
-                text: 'Mohon Lengkapi Data',
+                text: ex.response?.data?.message || 'Mohon Lengkapi Data',
                 icon: 'error',
                 // confirmButtonText: 'Cool',
                 padding: '2em'
@@ -451,7 +459,7 @@ const actions = {
     async CreateOpnum({dispatch}, detail) {
         let response
         try {
-            response = await axios.post('/api/store/opnum', detail)
+            response = await axios.post('/api/store/opnum', detail, serialRequestConfig(detail))
             const toast = window.Swal.mixin({
                 toast: true,
                 position: 'top-center',
@@ -477,7 +485,7 @@ const actions = {
             });
             toast.fire({
                 title: 'Error!',
-                text: 'Mohon Lengkapi Data',
+                text: ex.response?.data?.message || 'Mohon Lengkapi Data',
                 icon: 'error',
                 // confirmButtonText: 'Cool',
                 padding: '2em'
@@ -828,7 +836,7 @@ const actions = {
             });
             toast.fire({
                 title: 'Error!',
-                text: 'Biaya Gagal Dihapus',
+                text: ex.response?.data?.message || 'Pembelian gagal dihapus',
                 icon: 'error',
                 // confirmButtonText: 'Cool',
                 padding: '2em'

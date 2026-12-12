@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\PembelianDetail;
 use App\Models\Pembelian;
 use App\Models\Persediaan;
+use App\Services\SerialInventory;
 
 class pembelianController extends Controller
 {
@@ -61,6 +62,7 @@ class pembelianController extends Controller
                 $existingRecord = DB::table('tblpembelian')->where('noNota', $noNota)->first();
                 $isEditRecord = !empty($existingRecord);
                 if ($existingRecord) {
+                    SerialInventory::removeOrigin($noNota);
                     $oldDetails = DB::table('tblpembelian_detail')->where('r_noNota', $noNota)->get();
                     for ($i = 0; $i < count($oldDetails); $i++) {
                         $kdbarang = $oldDetails[$i]->kdBarang;
@@ -136,6 +138,10 @@ class pembelianController extends Controller
                     $kdBarang = $detpem[$i]['kdBarang'];
                     $nmBarang = $detpem[$i]['nmBarang'];
                     $qty = $detpem[$i]['qty'];
+                    $barangSerial = DB::table('tblbarang')->where('kdBarang', $kdBarang)->lockForUpdate()->first();
+                    if ($barangSerial && $barangSerial->serial_enabled) {
+                        SerialInventory::assertConsistent($kdBarang);
+                    }
                     $brg = DB::table('tblpersediaan')->where('kdPersediaan', $kdBarang)->first();
                     $oldStok = $brg->stokPersediaan;
                     DB::table('tblpersediaan')->where('kdPersediaan', $kdBarang)->update([
@@ -165,7 +171,10 @@ class pembelianController extends Controller
                     $harga = $detpem[$i]['hrgPokok'];
                     $total = $qty * $harga ;
                     $keterangan = $noNota;
-                    insert_fifo($tglNota,$kdBarang,$keterangan,$qty,$harga,$total);
+                    $fifoId = insert_fifo($tglNota,$kdBarang,$keterangan,$qty,$harga,$total);
+                    if ($barangSerial && $barangSerial->serial_enabled) {
+                        SerialInventory::receive($kdBarang, $fifoId, 'purchase', $noNota, $qty, $detpem[$i]['serial_numbers'] ?? null);
+                    }
                     //============end insert fifo
 
                     //========insert kartu stok
@@ -206,8 +215,6 @@ class pembelianController extends Controller
                     //===========end jurnal
                 }
                 PembelianDetail::insert($detail);
-
-                DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -222,6 +229,8 @@ class pembelianController extends Controller
                     'message' => 'Post Gagal Diupdate!',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             //DB::rollback();
             // something went wrong
@@ -261,6 +270,10 @@ class pembelianController extends Controller
                         $nmBarang = $detgr[$i]['nmBarang'];
                         $qty = $detgr[$i]['qty_order'];
                         $qty_datang = $detgr[$i]['qty_datang'];
+                        $barangSerial = DB::table('tblbarang')->where('kdBarang', $kdBarang)->lockForUpdate()->first();
+                        if ($barangSerial && $barangSerial->serial_enabled) {
+                            SerialInventory::assertConsistent($kdBarang);
+                        }
                         $harga_terima = $detgr[$i]['hrgPokok'];
                         $nilai_terima = $qty_datang * $harga_terima;
 
@@ -302,7 +315,10 @@ class pembelianController extends Controller
                         $harga = $detgr[$i]['hrgPokok'];
                         $total = $qty_datang * $harga ;
                         $keterangan = $request[0]['no_br'];
-                        insert_fifo($tgl_terima,$kdBarang,$keterangan,$qty_datang,$harga,$total);
+                        $fifoId = insert_fifo($tgl_terima,$kdBarang,$keterangan,$qty_datang,$harga,$total);
+                        if ($barangSerial && $barangSerial->serial_enabled) {
+                            SerialInventory::receive($kdBarang, $fifoId, 'receipt', $no_gr, $qty_datang, $detgr[$i]['serial_numbers'] ?? null);
+                        }
                         //============end insert fifo
 
                         //===========jurnal
@@ -336,8 +352,6 @@ class pembelianController extends Controller
                         //===========end jurnal
                     }
                 DB::table('tblterimabbm_detail')->insert($detail);
-
-                DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -352,6 +366,8 @@ class pembelianController extends Controller
                     'message' => 'Post Gagal Diupdate!',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             //DB::rollback();
             // something went wrong
@@ -590,6 +606,7 @@ class pembelianController extends Controller
         try{
             $exception = DB::transaction(function() use ($request){
                 $kd = $request->input('id');
+                SerialInventory::removeOrigin($kd);
                 //====hapus jurnal
                 $gl = DB::table('general_ledger')->where('order_no', $kd)->get();
                 for($i=0;$i< count($gl);$i++){
@@ -621,7 +638,6 @@ class pembelianController extends Controller
                 DB::table('tblkartu_stok')->where('r_notrans', $kd)->delete();
                 DB::table('tblpembayaran_pembelian')->where('noBeli', $kd)->delete();
                 DB::table('tblstok_fifo')->where('keterangan', $kd)->delete();
-                DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -636,6 +652,8 @@ class pembelianController extends Controller
                     'message' => 'Pembelian Gagal Dihapus',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             DB::rollback();
             // something went wrong
@@ -660,6 +678,13 @@ class pembelianController extends Controller
 
         $dataH = Pembelian::where('noNota', $noPembelian)->join('tblsupplier', 'tblpembelian.r_supplier', 'tblsupplier.kdSupplier')->get();
         $dataD = PembelianDetail::where('r_noNota', $noPembelian)->join('tblbarang', 'tblpembelian_detail.kdBarang', 'tblbarang.kdBarang')->get();
+        foreach ($dataD as $detail) {
+            $detail->serial_numbers = DB::table('tblbarang_serial')
+                ->join('tblstok_fifo', 'tblstok_fifo.id', '=', 'tblbarang_serial.fifo_id')
+                ->where('tblstok_fifo.keterangan', $noPembelian)
+                ->where('tblbarang_serial.kd_barang', $detail->kdBarang)
+                ->orderBy('tblbarang_serial.id')->pluck('tblbarang_serial.serial_number');
+        }
         return response()->json([
             'success' => true,
             'message' => 'Detail Pembelian!',

@@ -91,6 +91,11 @@ const routes = [
         // meta: { requiresAuth: true },
     },
     {
+        path: '/tracking-serial',
+        name: 'tracking-serial',
+        component: () => import('../views/master/trackingSerial.vue'),
+    },
+    {
         path: '/inventaris',
         name: 'inventaris',
         component: () => import(/* webpackChunkName: "components-tabs" */ '../views/master/indexInventaris.vue'),
@@ -268,13 +273,7 @@ const routes = [
 
 
     //fonts
-    {
-        path: '/font-icons',
-        name: 'font-icons',
-        component: () => import(/* webpackChunkName: "font-icons" */ '../views/font_icons.vue'),
-    },
 
-    
 
     //auth
     {
@@ -283,58 +282,10 @@ const routes = [
         component: () => import(/* webpackChunkName: "auth-login-boxed" */ '../views/auth/login_boxed.vue'),
         meta: { layout: 'auth' },
     },
-    // {
-    //     path: '/auth/register-boxed',
-    //     name: 'register-boxed',
-    //     component: () => import(/* webpackChunkName: "auth-register-boxed" */ '../views/auth/register_boxed.vue'),
-    //     meta: { layout: 'auth' },
-    // },
-    // {
-    //     path: '/auth/lockscreen-boxed',
-    //     name: 'lockscreen-boxed',
-    //     component: () => import(/* webpackChunkName: "auth-lockscreen-boxed" */ '../views/auth/lockscreen_boxed.vue'),
-    //     meta: { layout: 'auth' },
-    //     // children: [{ path: '', name: 'Home', component: Home }],
-    // },
-    // {
-    //     path: '/auth/pass-recovery-boxed',
-    //     name: 'pass-recovery-boxed',
-    //     component: () => import(/* webpackChunkName: "auth-pass-recovery-boxed" */ '../views/auth/pass_recovery_boxed.vue'),
-    //     meta: { layout: 'auth' },
-    // },
-    // {
-    //     path: '/auth/login',
-    //     name: 'login',
-    //     component: () => import(/* webpackChunkName: "auth-login" */ '../views/auth/login.vue'),
-    //     meta: { layout: 'auth' },
-    // },
-    // {
-    //     path: '/auth/register',
-    //     name: 'register',
-    //     component: () => import(/* webpackChunkName: "auth-register" */ '../views/auth/register.vue'),
-    //     meta: { layout: 'auth' },
-    // },
-    // {
-    //     path: '/auth/lockscreen',
-    //     name: 'lockscreen',
-    //     component: () => import(/* webpackChunkName: "auth-lockscreen" */ '../views/auth/lockscreen.vue'),
-    //     meta: { layout: 'auth' },
-    // },
-    // {
-    //     path: '/auth/pass-recovery',
-    //     name: 'pass-recovery',
-    //     component: () => import(/* webpackChunkName: "auth-pass-recovery" */ '../views/auth/pass_recovery.vue'),
-    //     meta: { layout: 'auth' },
-    // },
-
+    
     
 
     //tables
-    {
-        path: '/tables',
-        name: 'tables',
-        component: () => import(/* webpackChunkName: "tables" */ '../views/tables.vue'),
-    },
 
     //users
     {

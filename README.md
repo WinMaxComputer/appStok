@@ -7,6 +7,35 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Stok FIFO dengan serial number
+
+Fitur ini menggunakan tabel stok FIFO yang sudah ada. Setelah mencadangkan database
+dan memastikan koneksi database benar, jalankan
+`php artisan migrate --path=database\migrations\2026_12_12_000000_add_serial_inventory.php`.
+Migrasi ini memerlukan tabel `tblbarang` dan `tblstok_fifo` yang sudah tersedia.
+
+- Pada daftar barang, pilih **Serial** untuk mengaktifkan pencatatan per barang.
+  Stok lama harus didaftarkan satu serial per baris untuk setiap lapisan FIFO.
+  Jumlah persediaan dan FIFO harus sesuai dan berupa bilangan bulat.
+- Pada pembelian, isi satu serial per baris sesuai jumlah barang. Penjualan
+  otomatis mengambil serial dari lapisan FIFO terlama; serial tampil pada nota.
+- Menu **Persediaan** menampilkan seluruh barang dan serial yang masih tersedia.
+  Menu **Tracking Serial** mencari serial beserta asal pembelian atau penerimaan,
+  pemasok, dan status penjualannya. Asal yang hilang atau tidak pasti ditandai.
+  Penjualan yang dibatalkan tidak lagi ditampilkan sebagai terjual.
+- Pada opname barang, masukkan seluruh serial fisik, satu per baris. Untuk serial
+  tambahan yang belum pernah terdaftar, gunakan format `serial|harga pokok`.
+  Selisih serial tidak membuat jurnal akuntansi.
+- Serial unik per barang. Barang BBM yang digunakan oleh nosel tidak didukung.
+  Pembelian dengan stok FIFO yang sudah digunakan tidak dapat diubah atau
+  dihapus. Penjualan lama tanpa data serial tidak dapat dibatalkan otomatis
+  setelah fitur diaktifkan.
+- Serial yang sudah pernah keluar tidak dapat didaftarkan ulang sebagai serial
+  tambahan; retur dan pemulihan serial hilang belum didukung.
+
+Fitur ini membutuhkan pengujian dengan salinan data nyata sebelum penggunaan
+operasional, terutama untuk data stok lama dan pembatalan transaksi.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

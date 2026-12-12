@@ -42,7 +42,7 @@
                                 </router-link>
                             </div>
                             <div class="text-center user-info">
-                                <img src="@/assets/images/profile-3.jpg" alt="avatar" />
+                                <img src="@/assets/images/user.jpg" alt="avatar" />
                                 <p class="">Swamerta</p>
                             </div>
                             <div class="user-info-list">

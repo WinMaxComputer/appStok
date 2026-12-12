@@ -6,8 +6,8 @@
                     <div class="page-header">
                         <nav class="breadcrumb-one" aria-label="breadcrumb">
                             <ol class="breadcrumb">
-                                <li class="breadcrumb-item"><a href="javascript:;">DataTables</a></li>
-                                <li class="breadcrumb-item active" aria-current="page"><span>HTML5 Export</span></li>
+                                <li class="breadcrumb-item">Master</li>
+                                <li class="breadcrumb-item active" aria-current="page"><span>Persediaan</span></li>
                             </ol>
                         </nav>
                     </div>
@@ -22,14 +22,20 @@
                 <div class="panel br-6">
                     <div class="custom-table panel-body p-0">
                         <div class="d-flex flex-wrap justify-content-center justify-content-sm-start px-3 pt-3 pb-0">
-                            <button variant="primary" class="btn m-1 btn-primary" @click="export_table('print')">Print</button>
-                            <button variant="primary" class="btn m-1 btn-primary" @click="export_table('pdf')">PDF</button>
-<span>{{ barangs }}</span>
+                            <button variant="primary" class="btn m-1 btn-primary" :disabled="loading || !!loadError" @click="export_table('print')">Print</button>
+                            <button variant="primary" class="btn m-1 btn-primary" :disabled="loading || !!loadError" @click="export_table('pdf')">PDF</button>
+                            <router-link class="btn m-1 btn-outline-primary" to="/tracking-serial">Tracking Serial</router-link>
                         </div>
-
-                        <v-client-table :data="items" :columns="columns" :options="table_option">
+                        <div v-if="loading" class="px-3 py-2">Memuat persediaan...</div>
+                        <div v-else-if="loadError" class="alert alert-danger mx-3" role="alert">
+                            {{ loadError }} <button class="btn btn-sm btn-outline-danger" @click="bind_data">Coba lagi</button>
+                        </div>
+                        <v-client-table v-else :data="items" :columns="columns" :options="table_option">
                             <template #lastPrice="props"> {{ Number(props.row.lastPrice).toLocaleString() }} </template>
                             <template #salePrice="props"> {{ Number(props.row.salePrice).toLocaleString() }} </template>
+                            <template #serial_list="props">
+                                <span style="white-space: pre-line; overflow-wrap: anywhere;">{{ props.row.serial_list }}</span>
+                            </template>
                             <template #action="props">
                                 <div class="custom-dropdown dropdown btn-group ">
                                     <div class="btn-group" href="#" role="button" id="pendingTask" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -83,21 +89,20 @@
 </template>
 
 <script setup>
-    import { computed, onMounted, ref } from 'vue';
+    import { onMounted, ref } from 'vue';
+    import axios from 'axios';
 
     //pdf export
     import jsPDF from 'jspdf';
     import 'jspdf-autotable';
 
-    import { useStore } from 'vuex';
-
     import { useMeta } from '@/composables/use-meta';
-    useMeta({ title: 'Data Barang' });
+    useMeta({ title: 'Persediaan' });
 
-    const store = useStore();
-
-    const columns = ref(['kdPersediaan', 'nmPersediaan', 'stokPersediaan', 'satuanPersediaan', 'namaKtg', 'lastPrice', 'salePrice', 'action']);
+    const columns = ref(['kdPersediaan', 'nmPersediaan', 'stokPersediaan', 'satuanPersediaan', 'namaKtg', 'lastPrice', 'salePrice', 'serial_list', 'action']);
     const items = ref([]);
+    const loading = ref(false);
+    const loadError = ref('');
     const table_option = ref({
         perPage: 10,
         perPageValues: [5, 10, 20, 50],
@@ -110,7 +115,8 @@
             filterPlaceholder: 'Search...',
             limit: 'Results:',
         },
-        sortable: ['kdBarang', 'nmBarang', 'hrgPokok', 'hrgJual', 'namaKtg', 'stkBarang',],
+        headings: { serial_list: 'Serial Number Tersedia' },
+        sortable: ['kdPersediaan', 'nmPersediaan', 'stokPersediaan', 'satuanPersediaan', 'namaKtg', 'lastPrice', 'salePrice'],
         sortIcon: {
             base: 'sort-icon-none',
             up: 'sort-icon-asc',
@@ -126,16 +132,27 @@
     });
 
     
-    const bind_data = () => {
-        store.dispatch('GetPersediaan');
-        items.value = store.getters.StatePersediaan;
-    }
+    const bind_data = async () => {
+        loading.value = true;
+        loadError.value = '';
+        try {
+            const response = await axios.get('/api/stok/serial');
+            items.value = response.data.data.map((item) => ({
+                ...item,
+                serial_list: item.serial_numbers.length
+                    ? item.serial_numbers.join('\n')
+                    : (Number(item.serial_enabled) === 1 ? 'Tidak ada serial tersedia' : 'Tidak menggunakan serial'),
+            }));
+        } catch (error) {
+            loadError.value = error.response?.data?.message || 'Gagal memuat persediaan dan serial number.';
+        } finally {
+            loading.value = false;
+        }
+    };
 
-    const barangs = computed(() => {
-        items.value = store.getters.StatePersediaan;
-        // console.log(items)
-        // return { items }
-    });
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
     const export_table = (type) => {
         let cols = columns.value.filter((d) => d != 'profile' && d != 'action');
@@ -188,8 +205,8 @@
             records.map((item) => {
                 rowhtml += '<tr>';
                 cols.map((d) => {
-                    let val = item[d] ? item[d] : '';
-                    rowhtml += '<td>' + val + '</td>';
+                    let val = item[d] ?? '';
+                    rowhtml += '<td>' + escapeHtml(val).replace(/\n/g, '<br>') + '</td>';
                 });
                 rowhtml += '</tr>';
             });
@@ -236,6 +253,7 @@
         return items.value;
     };
     const capitalize = (text) => {
+        if (text === 'serial_list') return 'Serial Number Tersedia';
         return text
             .replace('_', ' ')
             .replace('-', ' ')

@@ -83,7 +83,7 @@
                             <v-client-table :data="table_1" :columns="columns" :options="table_option">
                                 <template #kdBarang="props">
                                     <div class="d-flex align-items-center gap-2">
-                                        <select v-model="posting[props.row.kdBarang]" class="form-select form-select-sm w-auto">
+                                        <select v-model="posting[props.row.kdBarang]" :disabled="props.row.serial_enabled" class="form-select form-select-sm w-auto">
                                             <option value="0">Tidak</option>
                                             <option value="1">Ya</option>
                                         </select>
@@ -94,7 +94,12 @@
                                 <template #stokPersediaan="props">{{ props.row.stokPersediaan }}</template>
                                 <template #namaKtg="props">{{ props.row.namaKtg }}</template>
                                 <template #qty="props">
-                                    <div :style="{ width: inp + 'px' }">
+                                    <div v-if="props.row.serial_enabled" style="min-width: 220px">
+                                        <textarea v-model="serial_count[props.row.kdBarang]" @input="updateSerialQty(props.row.kdBarang)" class="form-control form-control-sm" rows="3" placeholder="Satu serial per baris; untuk serial baru gunakan serial|harga pokok"></textarea>
+                                        <small>Jumlah: {{ item_now[props.row.kdBarang] || 0 }}. Untuk stok kosong, isi 0 di kolom jumlah. Selisih serial tidak membuat jurnal.</small>
+                                        <input type="number" min="0" v-model="item_now[props.row.kdBarang]" class="form-control form-control-sm" placeholder="Jumlah fisik" />
+                                    </div>
+                                    <div v-else :style="{ width: inp + 'px' }">
                                         <input type="text" class="form-control form-control-sm" v-model="item_now[props.row.kdBarang]" @keypress="onlyNumber" />
                                     </div>
                                 </template>
@@ -135,6 +140,7 @@
     const store = useStore();
     const table_1 = ref([]);
     const item_now = ref({});
+    const serial_count = ref({});
     const posting = ref({});
     const keterangan = ref({});
     const noopnum = ref('');
@@ -184,6 +190,7 @@
         await store.dispatch('GetBarang');
         table_1.value = store.getters.StateBarang || [];
         item_now.value = {};
+        serial_count.value = {};
         keterangan.value = {};
         posting.value = {};
 
@@ -192,6 +199,17 @@
             keterangan.value[item.kdBarang] = item.keterangan ?? '';
             posting.value[item.kdBarang] = item.posting ?? '0';
         });
+    };
+
+    const serialRows = (code) => (serial_count.value[code] || '').split(/\r?\n/)
+        .map((line) => line.trim()).filter(Boolean)
+        .map((line) => {
+            const parts = line.split('|');
+            return { serial: parts[0].trim(), cost: parts.length === 2 ? parts[1].trim() : '' };
+        });
+
+    const updateSerialQty = (code) => {
+        item_now.value[code] = serialRows(code).length;
     };
 
     const simpanOpnum = async () => {
@@ -211,6 +229,7 @@
             const isFilled = inputValue !== '' && inputValue !== null && inputValue !== undefined;
 
             if (!Number.isNaN(subtotal) && isFilled) {
+                const serials = dataArr[i].serial_enabled ? serialRows(rowId) : [];
                 arr.push({
                     kdBarang: dataArr[i].kdBarang,
                     nmBarang: dataArr[i].nmBarang,
@@ -221,13 +240,12 @@
                     qty: qty,
                     selisih: selisih,
                     total: subtotal,
+                    serial_numbers: dataArr[i].serial_enabled ? serials.map((row) => row.serial) : undefined,
+                    serial_costs: dataArr[i].serial_enabled ? Object.fromEntries(serials.filter((row) => row.cost !== '').map((row) => [row.serial, row.cost])) : undefined,
                 });
                 tota += subtotal;
             }
 
-            item_now.value[rowId] = '';
-            keterangan.value[rowId] = '';
-            posting.value[rowId] = '0';
         }
 
         if (!arr.length) {

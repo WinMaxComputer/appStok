@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SerialInventory;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -429,6 +431,7 @@ class laporanController extends Controller
         try{
             $exception = DB::transaction(function() use ($request){
                 $kd = $request->input('id');
+                SerialInventory::removeOrigin($kd);
                 //====hapus jurnal
                 $gl = DB::table('general_ledger')->where('order_no', $kd)->get();
                 for($i=0;$i< count($gl);$i++){
@@ -478,7 +481,6 @@ class laporanController extends Controller
                 DB::table('tblterimabbm')->where('kd_terima', $kd)->delete();
                 DB::table('tblterimabbm_detail')->where('r_kdterima', $kd)->delete();
                 DB::table('tblstok_fifo')->where('keterangan', $kd)->delete();
-                DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -493,6 +495,8 @@ class laporanController extends Controller
                     'message' => 'BBM Datang Gagal Dihapus',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             DB::rollback();
             // something went wrong
@@ -709,6 +713,7 @@ class laporanController extends Controller
         try{
             $exception = DB::transaction(function() use ($request){
                 $kd = $request->input('id');
+                SerialInventory::restoreSale($kd);
                 //========jurnal
                 $gl = DB::table('general_ledger')->where('order_no', $kd)->get();
                 for($i=0;$i< count($gl);$i++){
@@ -744,7 +749,6 @@ class laporanController extends Controller
                 DB::table('tblkartu_stok')->where('r_notrans', $kd)->delete();
                 DB::table('tblpembayaran_penjualan')->where('noJual', $kd)->delete();
                 DB::table('tbltransaksi_stok')->where('r_trans', $kd)->delete();
-                DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -759,6 +763,8 @@ class laporanController extends Controller
                     'message' => 'Penjualan Gagal Dihapus',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             DB::rollback();
             // something went wrong
@@ -773,6 +779,7 @@ class laporanController extends Controller
         try{
             $exception = DB::transaction(function() use ($request){
                 $kd = $request->input('id');
+                SerialInventory::rollbackStocktake($kd);
                 $gl = DB::table('general_ledger')->where('order_no', $kd)->get();
                 for($i=0;$i< count($gl);$i++){
                     DB::table('general_ledger')->where('notrans', $gl[$i]->notrans)->delete();
@@ -785,6 +792,12 @@ class laporanController extends Controller
                     DB::table('tblpersediaan')->where('kdPersediaan', $dtl[$i]->r_kdPersediaan)->update([
                         'stokPersediaan' => $oldStok->stokPersediaan + $dtl[$i]->selisihOpnum,
                     ]);
+                    $barang = DB::table('tblbarang')->where('kdBarang', $dtl[$i]->r_kdPersediaan)->first();
+                    if ($barang && $barang->serial_enabled) {
+                        DB::table('tblbarang')->where('kdBarang', $dtl[$i]->r_kdPersediaan)->update([
+                            'stkBarang' => $oldStok->stokPersediaan + $dtl[$i]->selisihOpnum,
+                        ]);
+                    }
                 };
                 DB::table('tblopnum_detail')->where('r_opnum', $kd)->delete();
 
@@ -817,7 +830,6 @@ class laporanController extends Controller
                 //===========end stok fifo
 
 
-                DB::commit();
             });
             if(is_null($exception)) {
                 return response()->json([
@@ -832,6 +844,8 @@ class laporanController extends Controller
                     'message' => 'Penjualan Gagal Dihapus',
                 ], 500);
             }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             DB::rollback();
             // something went wrong

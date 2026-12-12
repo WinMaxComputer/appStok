@@ -76,7 +76,7 @@ if(!function_exists('insert_fifo')){
         // }
 
 
-        $sql = DB::table('tblstok_fifo')->insert([
+        $sql = DB::table('tblstok_fifo')->insertGetId([
                 'tgl' => $tgl,
                 'kd_barang' => $kdBarang,
                 'keterangan' => $keterangan,

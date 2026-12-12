@@ -83,7 +83,7 @@
                                                             <tbody>
                                                                 <tr v-for="item in items" :key="item.id">
                                                                     <td>{{ item.kdBarang }}</td>
-                                                                    <td>{{ item.nmBarang }}</td>
+                                                                    <td>{{ item.nmBarang }}<div v-if="item.serial_numbers?.length"><small>Serial: {{ item.serial_numbers.join(', ') }}</small></div></td>
                                                                     <td class="text-end">{{ Number(item.hrgJual).toLocaleString() }}</td>
                                                                     <td class="text-end">{{ item.qty }}</td>
                                                                     <td class="text-end">{{ item.satuanJual }}</td>

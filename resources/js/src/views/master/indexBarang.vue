@@ -61,7 +61,7 @@
                                 </div>
                             </template>
                         </div>
-                        <v-client-table :data="filteredItems" :columns="columns" :options="table_option">
+                        <v-client-table ref="barangTable" :data="filteredItems" :columns="columns" :options="table_option">
                             <template #hrgJual="props"> {{ Number(props.row.hrgJual).toLocaleString() }} </template>
                             <template #hrgPokok="props"> {{ Number(props.row.hrgPokok).toLocaleString() }} </template>
                             <template #kartuStok="props"> 
@@ -86,6 +86,7 @@
                             </template>
                             <template #action="props">
 
+                                <button type="button" class="btn btn-sm btn-outline-primary me-2" @click="openSerial(props.row)">Serial</button>
                                 <a href="javascript:void(0);" @click="view_row(props.row)" >
                                     <svg
                                         xmlns="http://www.w3.org/2000/svg"
@@ -209,6 +210,42 @@
                 </div>
             </div>
 
+            <div v-if="serialDialog" class="modal d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Serial Number - {{ serialProduct.nmBarang }}</h5>
+                            <button type="button" class="btn-close" @click="serialDialog = false"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div v-if="serialLoading">Memuat...</div>
+                            <template v-else-if="!serialProduct.serial_enabled">
+                                <p>Daftarkan serial stok lama sesuai lapisan FIFO. Masukkan satu serial per baris.</p>
+                                <div v-for="layer in serialLayers" :key="layer.id" class="mb-3">
+                                    <label class="form-label">{{ layer.tgl }} | {{ layer.keterangan }} | Harga {{ layer.harga }} | Stok {{ layer.stok }}</label>
+                                    <textarea v-model="layer.serialText" class="form-control" rows="3"></textarea>
+                                </div>
+                                <p v-if="!serialLayers.length">Tidak ada stok lama. Serial dapat langsung diaktifkan.</p>
+                            </template>
+                            <template v-else>
+                                <p>Serial dipilih otomatis berdasarkan lapisan FIFO saat penjualan.</p>
+                                <table class="table table-sm">
+                                    <thead><tr><th>Serial</th><th>Asal</th><th>Status</th></tr></thead>
+                                    <tbody><tr v-for="item in serialItems" :key="item.id">
+                                        <td>{{ item.serial_number }}</td>
+                                        <td>{{ item.origin_ref }}</td>
+                                        <td>{{ item.out_type ? item.out_type + ': ' + item.out_ref : 'Tersedia' }}</td>
+                                    </tr></tbody>
+                                </table>
+                            </template>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @click="serialDialog = false">Tutup</button>
+                            <button v-if="!serialLoading && !serialProduct.serial_enabled" type="button" class="btn btn-primary" @click="enableSerial">Aktifkan Serial</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <Modal 
                 v-model:visible="isVisible" 
                 :draggable="true" 
@@ -436,11 +473,55 @@
     const store = useStore();
     const router = useRouter();
     const loading = ref(false);
+    const serialDialog = ref(false);
+    const serialLoading = ref(false);
+    const serialProduct = ref({});
+    const serialLayers = ref([]);
+    const serialItems = ref([]);
+
+    const openSerial = async (item) => {
+        serialProduct.value = item;
+        serialDialog.value = true;
+        serialLoading.value = true;
+        try {
+            const response = await axios.get(`/api/barang/${encodeURIComponent(item.kdBarang)}/serial`);
+            serialProduct.value = response.data.product;
+            serialLayers.value = response.data.layers.map((layer) => ({ ...layer, serialText: '' }));
+            serialItems.value = response.data.serials;
+        } catch (error) {
+            serialDialog.value = false;
+            window.Swal.fire('Error', error.response?.data?.message || 'Gagal memuat serial barang', 'error');
+        } finally {
+            serialLoading.value = false;
+        }
+    };
+
+    const enableSerial = async () => {
+        serialLoading.value = true;
+        try {
+            await axios.post(`/api/barang/${encodeURIComponent(serialProduct.value.kdBarang)}/serial/enable`, {
+                layers: serialLayers.value.map((layer) => ({
+                    id: layer.id,
+                    serials: layer.serialText.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
+                })),
+            }, {
+                headers: { 'Content-Type': 'application/json' },
+            });
+            serialDialog.value = false;
+            await bind_data();
+            window.Swal.fire('Berhasil', 'Serial number diaktifkan.', 'success');
+        } catch (error) {
+            window.Swal.fire('Error', error.response?.data?.message || 'Gagal mengaktifkan serial', 'error');
+        } finally {
+            serialLoading.value = false;
+        }
+    };
 
     const columns = ref(['kdBarang','barCode' , 'nmBarang', 'hrgPokok', 'hrgJual', 'namaKtg', 'stokPersediaan', 'kartuStok' ,'action']);
 
     const modalinput = ref(false);
     const items = ref([]);
+    const barangTable = ref(null);
     const itemFilter = ref('all');
     const categoryFilter = ref('all');
     const mostSaleLoading = ref(false);
@@ -462,11 +543,11 @@
         });
 
         if (itemFilter.value === 'lowStock') {
-            return data.filter((item) => getStock(item) <= Number(item.qtyMin || 0));
+            return data.sort((a, b) => getStock(a) - getStock(b));
         }
 
         if (itemFilter.value === 'highStock') {
-            return data.filter((item) => item.qtyMax !== null && item.qtyMax !== '' && getStock(item) >= Number(item.qtyMax));
+            return data.sort((a, b) => getStock(b) - getStock(a));
         }
 
         if (itemFilter.value === 'mostSales') {
@@ -642,6 +723,10 @@
     };
 
     watch(itemFilter, (filter) => {
+        if ((filter === 'lowStock' || filter === 'highStock') && barangTable.value) {
+            barangTable.value.setOrder(false, true);
+            barangTable.value.setPage(1);
+        }
         if (filter === 'mostSales') {
             loadMostSaleBarang();
         }

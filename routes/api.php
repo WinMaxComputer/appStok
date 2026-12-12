@@ -36,6 +36,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::delete('/hapus/barang/{id}', [App\Http\Controllers\barangController::class, 'destroy']);
     Route::post('/check/barang', [App\Http\Controllers\barangController::class, 'checkBarangExist']);
     Route::post('/check/barang-pernah-jual', [App\Http\Controllers\barangController::class, 'checkBarangPernahJual']);
+    Route::get('/barang/{code}/serial', [App\Http\Controllers\SerialInventoryController::class, 'show']);
+    Route::post('/barang/{code}/serial/enable', [App\Http\Controllers\SerialInventoryController::class, 'enable']);
 
         //=====JASA============
     Route::get('/jasa', [App\Http\Controllers\jasaController::class, 'index']);
@@ -44,6 +46,9 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::delete('/hapus/jasa/{id}', [App\Http\Controllers\jasaController::class, 'destroy']);
 
     Route::get('/stok/stok-fifo', [App\Http\Controllers\barangController::class, 'stokFifo']);
+    Route::get('/stok/serial', [App\Http\Controllers\SerialInventoryController::class, 'stock']);
+    Route::get('/stok/serial-terjual', [App\Http\Controllers\SerialInventoryController::class, 'sold']);
+    Route::get('/stok/serial-tracking', [App\Http\Controllers\SerialInventoryController::class, 'tracking']);
 
     //=====KATEGORI============
     Route::get('/kategori', [App\Http\Controllers\barangController::class, 'indexKategori']);

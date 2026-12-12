@@ -170,7 +170,10 @@
                                                     </thead>
                                                     <tbody>
                                                         <tr v-for="item in cartItems" :key="item.kdBarang">
-                                                            <td class="description">{{ item.nmBarang }}</td>
+                                                            <td class="description">
+                                                                {{ item.nmBarang }}
+                                                                <textarea v-if="item.serial_enabled" v-model="item.serial_text" @input="saveSerialText(item)" class="form-control form-control-sm mt-1" rows="3" placeholder="Satu serial number per baris"></textarea>
+                                                            </td>
                                                             <td class="rate">{{ new Intl.NumberFormat().format(item.hrgPokok) }}</td>
                                                             <td class="description">
                                                                 <input type="number" v-model="item.qty" style="min-width: 50px;" @keypress="onlyNumber" @keyup="updateItemQty(item.kdBarang, item.qty)" />
@@ -660,7 +663,10 @@
         const headers =paramssupplier.value
         const bayar = paramsbayar.value
         const headerfull = Object.assign(header, headers)
-        const detail =cartItems.value
+        const detail = cartItems.value.map((item) => ({
+            ...item,
+            serial_numbers: item.serial_enabled ? (item.serial_text || '').split(/\r?\n/).map((value) => value.trim()).filter(Boolean) : undefined,
+        }));
         store.dispatch('CreatePembelian', [headerfull,detail,bayar] )
         .then(() => {
             // console.log('berhasil')
@@ -758,6 +764,8 @@
                     cartItems.value.push({
                         kdBarang: brg.kdPersediaan,
                         nmBarang: brg.nmPersediaan,
+                        serial_enabled: brg.serial_enabled,
+                        serial_text: '',
                         accid_persediaan: brg.accid_persediaan,
                         hrgPokok: brg.lastPrice,
                         qty: qty.value,
@@ -812,6 +820,15 @@
         getCart();
         // console.log(filtered)
         // alert(filtered.nmBarang)
+    }
+
+    function saveSerialText(item) {
+        const saved = JSON.parse(localStorage.getItem('cartItemsP')) || [];
+        const row = saved.find((entry) => entry.kdBarang === item.kdBarang);
+        if (row) {
+            row.serial_text = item.serial_text;
+            localStorage.setItem('cartItemsP', JSON.stringify(saved));
+        }
     }
     // function updateItem(barcode, index) {
     //     const cartItems = JSON.parse(localStorage.getItem('cartItemsP'));
