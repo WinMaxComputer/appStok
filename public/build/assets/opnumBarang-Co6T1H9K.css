@@ -1,0 +1,220 @@
+
+.opnum-page[data-v-94515a8f] {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+.opnum-hero[data-v-94515a8f] {
+    min-height: 92px;
+    display: flex;
+    align-items: center;
+    padding: 18px 22px;
+    border: 1px solid #dbe8f5;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
+}
+.opnum-hero h4[data-v-94515a8f] {
+    color: #1f2937;
+    font-weight: 700;
+}
+.opnum-hero p[data-v-94515a8f] {
+    color: #7a8599;
+    font-size: 0.875rem;
+}
+.hero-icon[data-v-94515a8f] {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    flex: 0 0 48px;
+    place-items: center;
+    color: #4361ee;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(67, 97, 238, 0.12);
+}
+.summary-card[data-v-94515a8f] {
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border: 1px solid #edf0f5;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(31, 45, 61, 0.05);
+}
+.summary-card strong[data-v-94515a8f] {
+    min-width: 48px;
+    color: #4361ee;
+    font-size: 1.55rem;
+    text-align: right;
+}
+.summary-card.shortage strong[data-v-94515a8f] {
+    color: #e7515a;
+}
+.summary-card.excess strong[data-v-94515a8f] {
+    color: #00b947;
+}
+.summary-label[data-v-94515a8f] {
+    color: #7a8599;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.opnum-card[data-v-94515a8f] {
+    overflow: hidden;
+    border: 1px solid #edf0f5;
+    border-radius: 14px;
+}
+.opnum-toolbar[data-v-94515a8f] {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #edf0f5;
+    background: #fff;
+}
+.document-fields[data-v-94515a8f] {
+    display: flex;
+    gap: 12px;
+}
+.field-group[data-v-94515a8f] {
+    width: 220px;
+}
+.field-group label[data-v-94515a8f] {
+    margin-bottom: 6px;
+    color: #606a7a;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.field-group .form-control[data-v-94515a8f] {
+    height: 40px;
+    border-radius: 8px;
+}
+.field-group .form-control[data-v-94515a8f]:disabled {
+    color: #4361ee;
+    background: #f3f6fb;
+    font-weight: 700;
+}
+.save-opnum[data-v-94515a8f] {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 6px 14px rgba(67, 97, 238, 0.2);
+}
+.opnum-table-body[data-v-94515a8f] {
+    padding: 0;
+}
+[data-v-94515a8f] .opnum-table thead th {
+    padding: 13px 12px;
+    border-bottom: 1px solid #e8ecf3;
+    color: #667085;
+    background: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+[data-v-94515a8f] .opnum-table tbody td {
+    padding: 12px;
+    border-color: #edf0f5;
+    vertical-align: middle;
+}
+[data-v-94515a8f] .opnum-table tbody tr:hover {
+    background: #fafcff;
+}
+.product-code[data-v-94515a8f] {
+    color: #4361ee;
+    font-weight: 700;
+}
+.product-name[data-v-94515a8f] {
+    min-width: 150px;
+    color: #2f3545;
+    font-weight: 600;
+}
+.stock-value[data-v-94515a8f] {
+    display: inline-block;
+    min-width: 44px;
+    text-align: right;
+    font-weight: 700;
+}
+.category-badge[data-v-94515a8f] {
+    display: inline-block;
+    max-width: 150px;
+    padding: 5px 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    color: #5d6b82;
+    background: #f0f3f8;
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.qty-input[data-v-94515a8f] {
+    width: 100px;
+    border-radius: 8px;
+    text-align: right;
+}
+.note-input[data-v-94515a8f] {
+    width: 180px;
+    border-radius: 8px;
+}
+.serial-input[data-v-94515a8f] {
+    min-width: 230px;
+}
+.serial-input textarea[data-v-94515a8f] {
+    min-height: 72px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+}
+.serial-input .qty-input[data-v-94515a8f] {
+    margin-top: 6px;
+}
+.serial-meta[data-v-94515a8f] {
+    color: #7a8599;
+    font-size: 0.75rem;
+}
+.difference-badge[data-v-94515a8f] {
+    display: inline-flex;
+    min-width: 62px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-weight: 700;
+}
+.difference-short[data-v-94515a8f] {
+    color: #e7515a;
+    background: #fff0f1;
+}
+.difference-excess[data-v-94515a8f] {
+    color: #009b3a;
+    background: #eafaf0;
+}
+.difference-none[data-v-94515a8f] {
+    color: #7a8599;
+    background: #f1f3f6;
+}
+@media (max-width: 768px) {
+.opnum-toolbar[data-v-94515a8f] {
+        align-items: stretch;
+        flex-direction: column;
+}
+.document-fields[data-v-94515a8f] {
+        width: 100%;
+}
+.field-group[data-v-94515a8f] {
+        width: 50%;
+}
+.save-opnum[data-v-94515a8f] {
+        justify-content: center;
+}
+.summary-card[data-v-94515a8f] {
+        height: 68px;
+}
+}
