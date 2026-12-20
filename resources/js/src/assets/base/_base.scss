@@ -2,6 +2,6 @@
 //      Imports
 //  =================
 
-@import 'color_variables';    // Color Variables
-@import 'mixins';         // Mixins Variables
-@import 'utilities';        // Utilities Variables
+@forward 'color_variables'; // Color Variables
+@forward 'mixins';          // Mixins Variables
+@forward 'utilities';       // Utilities Variables

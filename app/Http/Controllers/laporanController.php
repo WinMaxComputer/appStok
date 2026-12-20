@@ -802,6 +802,7 @@ class laporanController extends Controller
                 DB::table('tblopnum_detail')->where('r_opnum', $kd)->delete();
 
                 //===========stok fifo
+                DB::table('tblstok_fifo')->where('keterangan', $kd)->delete();
                 $old_stok_trans = DB::table('tbltransaksi_stok')->where('r_trans', $kd)->get();
                 for($i = 0;$i < count($old_stok_trans); $i++){
                     $stok = $old_stok_trans[$i]->stok_trans;

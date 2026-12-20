@@ -1,5 +1,5 @@
 <template>
-    <div class="layout-px-spacing apps-invoice-add">
+    <div class="layout-px-spacing apps-invoice-add txn-page txn-purchase">
         <teleport to="#breadcrumb">
             <ul class="navbar-nav flex-row">
                 <li>
@@ -22,10 +22,21 @@
                         <div class="col-xl-12">
                             <div class="invoice-content">
                                 <div class="invoice-detail-body">
-                                    <div class="invoice-detail-title">
-                                       
-                                        <div class="invoice-title">
-                                            Invoice Pembelian
+                                    <div class="txn-page-header">
+                                        <div>
+                                            <span class="txn-eyebrow">Transaksi</span>
+                                            <h4>Pembelian Barang</h4>
+                                            <p>Kelola supplier, penerimaan barang, diskon, pajak, dan pembayaran.</p>
+                                        </div>
+                                        <div class="txn-header-stats">
+                                            <div>
+                                                <span>Jumlah Item</span>
+                                                <strong>{{ (cartItems || []).length }}</strong>
+                                            </div>
+                                            <div>
+                                                <span>Total Transaksi</span>
+                                                <strong>{{ new Intl.NumberFormat().format(Math.floor(total || 0)) }}</strong>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -109,32 +120,49 @@
 
                                     <div class="invoice-detail-items txn-block">
                                         <div class="row g-2 align-items-end txn-entry-row txn-mobile-stack txn-entry-area">
-                                            <div class="form-group col-xs-2">
-                                                <label for="Inputqty">Barcode</label>
-                                                <input type="text" ref="InputBarcode" v-model="barcode" class="form-control form-control-sm" placeholder="Barcode" @keyup.enter="addToCartB(barcode)" />
-                                            </div>
-                                            <div class="form-group col-md-3">
-                                                <label for="inputCity">NAMA BARANG</label>
-                                                <multiselect 
-                                                    v-model="brg" 
-                                                    :options="pembelian.barangs" 
-                                                    :searchable="true"
-                                                    @select="focusInput()"
-                                                    track-by="nmPersediaan"
-                                                    label="nmPersediaan"
-                                                    open-direction="top"
-                                                    placeholder="Choose..." 
-                                                    selected-label="" 
-                                                    select-label="" >
-                                                </multiselect>
+                                            <div class="form-group col-md-4">
+                                                <label for="inputCity">BARANG / BARCODE</label>
+                                                <div class="product-autocomplete" @keydown.esc="showProductList = false">
+                                                    <input
+                                                        type="text"
+                                                        class="form-control form-control-sm"
+                                                        v-model="productSearch"
+                                                        placeholder="Ketik nama barang atau barcode..."
+                                                        autocomplete="off"
+                                                        @focus="showProductList = true"
+                                                        @click="showProductList = true"
+                                                        @input="onProductSearch"
+                                                        @blur="closeProductList"
+                                                        @keydown.enter.prevent="handleProductEnter"
+                                                        @keydown.down.prevent="moveProductSelection(1)"
+                                                        @keydown.up.prevent="moveProductSelection(-1)"
+                                                    >
+                                                    <div v-if="showProductList" class="product-dropdown">
+                                                        <button
+                                                            v-for="(item, index) in filteredProductOptions"
+                                                            :key="item.kdPersediaan"
+                                                            type="button"
+                                                            class="product-option"
+                                                            :class="{ 'product-option-active': index === activeProductIndex }"
+                                                            @mousedown.prevent="selectProduct(item)"
+                                                            @mouseenter="activeProductIndex = index"
+                                                        >
+                                                            <span>{{ productLabel(item) }}</span>
+                                                            <small>{{ item.stokPersediaan ?? 0 }} tersedia</small>
+                                                        </button>
+                                                        <div v-if="filteredProductOptions.length === 0" class="product-empty">
+                                                            Barang tidak ditemukan
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div class="form-group col-md-2">
                                                 <label for="InputHarga">HARGA</label>
-                                                <input type="text" ref="InputHarga" v-model="brg.lastPrice" class="form-control form-control-sm" placeholder="Price" @keyup.enter="moveToQty()" @keypress="onlyNumber" />
+                                                <input type="text" ref="InputHarga" v-model="brg.lastPrice" class="form-control form-control-sm" placeholder="Price" @keydown.enter.prevent="moveToQty()" @keypress="onlyNumber" />
                                             </div>
                                             <div class="form-group col-md-1">
                                                 <label for="Inputqty">QTY</label>
-                                                <input type="text" ref="Inputqty" v-model="qty" class="form-control form-control-sm" placeholder="Quantity" @keyup.enter="addToCart(brg)" @keypress="onlyNumber" />
+                                                <input type="text" ref="Inputqty" v-model="qty" class="form-control form-control-sm" placeholder="Quantity" @keydown.enter.prevent="addToCart(brg)" @keypress="onlyNumber" />
                                             </div>
                                             <div class="form-group col-md-2">
                                                 <label for="satuan">SATUAN</label>
@@ -313,7 +341,7 @@
                                         :showCancelButton="false" 
                                         :cancelButton="{text: 'cancel', onclick: () => {isVisible = false}, loading: false}"
                                         :okButton="{text: 'SAVE', onclick: () => {simpanPembelian()}, loading: false}"
-                                        width="60%">
+                                        width="94%">
 
                                             <div class="col-md-12">
                                                 <div class="totals-row">
@@ -383,6 +411,75 @@
 </template>
 
 <style scoped>
+.txn-page {
+    --txn-primary: #4361ee;
+    --txn-border: #e8edf5;
+}
+
+.txn-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 14px;
+    padding: 18px 20px;
+    border: 1px solid #dde7f6;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fbfdff 0%, #eef4ff 100%);
+}
+
+.txn-page-header h4 {
+    margin: 2px 0 3px;
+    color: #202938;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.txn-page-header p {
+    margin: 0;
+    color: #7a8599;
+    font-size: 12px;
+}
+
+.txn-eyebrow {
+    color: var(--txn-primary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.txn-header-stats {
+    display: flex;
+    gap: 10px;
+}
+
+.txn-header-stats div {
+    min-width: 125px;
+    padding: 10px 12px;
+    border: 1px solid #edf0f7;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.txn-header-stats span,
+.txn-header-stats strong {
+    display: block;
+}
+
+.txn-header-stats span {
+    color: #8b95a5;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.txn-header-stats strong {
+    margin-top: 3px;
+    color: #4361ee;
+    font-size: 16px;
+}
+
 .txn-block {
     background: #ffffff;
     border: 1px solid #e8edf5;
@@ -427,6 +524,134 @@
     background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
 }
 
+.product-autocomplete {
+    position: relative;
+}
+
+.product-dropdown {
+    position: absolute;
+    z-index: 1050;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 100%;
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid #dfe5ef;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(31, 45, 61, 0.14);
+}
+
+.product-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 0;
+    border-bottom: 1px solid #f0f2f6;
+    color: #30394a;
+    background: #fff;
+    text-align: left;
+}
+
+.product-option:hover,
+.product-option-active,
+.product-option:focus {
+    background: #f5f8ff;
+}
+
+.product-option span {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.product-option small {
+    flex: 0 0 auto;
+    color: #8791a2;
+    font-size: 11px;
+}
+
+.product-empty {
+    padding: 12px 10px;
+    color: #8791a2;
+    font-size: 12px;
+    text-align: center;
+}
+
+.txn-page :deep(.invoice-detail-body) {
+    border-radius: 14px;
+}
+
+.txn-page :deep(.invoice-address-company-fields),
+.txn-page :deep(.invoice-address-client-fields) {
+    padding: 4px 2px;
+}
+
+.txn-page :deep(.invoice-address-company-fields .form-group),
+.txn-page :deep(.invoice-address-client-fields .form-group) {
+    margin-bottom: 8px;
+}
+
+.txn-page :deep(.invoice-address-company-fields .col-form-label),
+.txn-page :deep(.invoice-address-client-fields .col-form-label) {
+    color: #667085;
+    font-weight: 700;
+}
+
+.txn-page :deep(.multiselect) {
+    min-height: 34px;
+    border-radius: 8px;
+}
+
+.txn-page :deep(.multiselect__tags) {
+    min-height: 34px;
+    padding: 7px 40px 7px 10px;
+    border: 1px solid #bfc9d4;
+    border-radius: 8px;
+}
+
+.txn-page :deep(.multiselect__single) {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+.txn-table-wrap :deep(thead th) {
+    border-bottom: 1px solid #e8edf5;
+    color: #667085;
+    background: #f6f9ff;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.txn-table-wrap :deep(tbody td) {
+    border-color: #edf0f5;
+    vertical-align: middle;
+}
+
+.txn-table-wrap :deep(tbody tr:hover) {
+    background: #fafcff;
+}
+
+.txn-summary-panel :deep(.invoice-totals-row) {
+    min-height: 38px;
+}
+
+.txn-summary-panel :deep(.invoice-summary-balance-due) {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    color: #fff;
+    background: #4361ee;
+}
+
 @media (max-width: 992px) {
     .txn-entry-area {
         padding: 10px 8px;
@@ -438,23 +663,163 @@
 }
 
 @media (max-width: 767px) {
+    .txn-page.layout-px-spacing {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .txn-page :deep(.row.invoice),
+    .txn-page :deep(.row.layout-top-spacing),
+    .txn-page :deep(.doc-container),
+    .txn-page :deep(.invoice-content),
+    .txn-page :deep(.invoice-detail-body) {
+        width: 100%;
+        max-width: 100%;
+        margin-right: 0;
+        margin-left: 0;
+        box-sizing: border-box;
+    }
+
+    .txn-page :deep(.invoice-detail-body) {
+        padding: 12px 0 20px;
+    }
+
+    .txn-page :deep(.invoice-detail-header),
+    .txn-page :deep(.invoice-detail-items),
+    .txn-page :deep(.invoice-detail-total),
+    .txn-page :deep(.invoice-detail-note) {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .txn-page-header {
+        width: 100%;
+        box-sizing: border-box;
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px;
+    }
+
+    .txn-page-header p {
+        line-height: 1.5;
+    }
+
+    .txn-header-stats {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .txn-header-stats div {
+        min-width: 0;
+        width: 100%;
+        padding: 9px 10px;
+    }
+
+    .txn-header-stats strong {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .txn-page :deep(.invoice-address-company),
+    .txn-page :deep(.invoice-address-client),
+    .txn-page :deep(.invoice-detail-total .col-md-6) {
+        width: 100%;
+        max-width: 100%;
+        flex: 0 0 100%;
+    }
+
+    .txn-page :deep(.invoice-address-company-fields .form-group),
+    .txn-page :deep(.invoice-address-client-fields .form-group) {
+        display: flex;
+        flex-direction: column;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .txn-page :deep(.invoice-address-company-fields .col-form-label),
+    .txn-page :deep(.invoice-address-client-fields .col-form-label) {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 4px;
+        padding-left: 0;
+    }
+
+    .txn-page :deep(.invoice-address-company-fields .col-sm-9),
+    .txn-page :deep(.invoice-address-client-fields .col-sm-9) {
+        width: 100%;
+        max-width: 100%;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
     .txn-mobile-stack .col-sm-1,
     .txn-mobile-stack .col-sm-2,
     .txn-mobile-stack .col-sm-3,
     .txn-mobile-stack .col-sm-4,
     .txn-mobile-stack .col-sm-6,
-    .txn-mobile-stack .col-md-1,
-    .txn-mobile-stack .col-md-2,
-    .txn-mobile-stack .col-md-3,
-    .txn-mobile-stack .col-md-4 {
+    .txn-mobile-stack .col-xs-2 {
         flex: 0 0 100%;
         max-width: 100%;
     }
 
     .txn-mobile-stack .form-control,
     .txn-mobile-stack :deep(.multiselect),
+    .txn-mobile-stack .product-autocomplete,
     .txn-mobile-stack .btn {
         min-height: 38px;
+        width: 100%;
+    }
+
+    .txn-mobile-stack {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .txn-mobile-stack > .form-group {
+        width: 100%;
+        max-width: 100%;
+        flex: 0 0 100%;
+    }
+
+    .txn-mobile-stack > .form-group:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .txn-mobile-stack > .form-group:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .txn-mobile-stack > .form-group label {
+        white-space: nowrap;
+    }
+
+    .product-dropdown {
+        position: absolute;
+        max-height: 220px;
+    }
+
+    .txn-table-wrap {
+        margin-right: -10px;
+        margin-left: -10px;
+        border-radius: 0;
+    }
+
+    .txn-table-wrap :deep(table) {
+        min-width: 720px;
+    }
+
+    .txn-summary-panel :deep(.invoice-totals-row) {
+        font-size: 13px;
+    }
+
+    .txn-summary-panel :deep(.invoice-summary-balance-due) {
+        margin-bottom: 8px;
     }
 
     .txn-payment-btn {
@@ -539,6 +904,77 @@
 
     const cartItems = ref([])
     const divpajak = ref(false)
+    const productSearch = ref('');
+    const showProductList = ref(false);
+    const activeProductIndex = ref(-1);
+    const filteredProductOptions = computed(() => {
+        const products = pembelian.value.barangs || [];
+        const search = String(productSearch.value || '').trim().toLowerCase();
+        if (!search) return products.slice(0, 20);
+        return products.filter((item) => {
+            const name = String(item.nmPersediaan || item.nmBarang || '').toLowerCase();
+            const code = String(item.kdPersediaan || item.kdBarang || '').toLowerCase();
+            const barcode = String(item.barCode || item.barcode || '').toLowerCase();
+            return name.includes(search) || code.includes(search) || barcode.includes(search);
+        }).slice(0, 20);
+    });
+
+    const productLabel = (item) => {
+        if (!item) return '';
+        const name = item.nmPersediaan || item.nmBarang || item.namaBarang || item.kdPersediaan || item.kdBarang || '';
+        const barcode = item.barCode || item.barcode || '';
+        return barcode ? `${name} - ${barcode}` : name;
+    };
+
+    const selectProduct = (item) => {
+        if (!item) return;
+        brg.value = item;
+        productSearch.value = productLabel(item);
+        showProductList.value = false;
+        activeProductIndex.value = -1;
+        focusInput();
+    };
+
+    const closeProductList = () => {
+        setTimeout(() => {
+            showProductList.value = false;
+        }, 150);
+    };
+
+    const onProductSearch = () => {
+        showProductList.value = true;
+        activeProductIndex.value = -1;
+    };
+
+    const moveProductSelection = (direction) => {
+        const count = filteredProductOptions.value.length;
+        if (!count) {
+            activeProductIndex.value = -1;
+            return;
+        }
+        showProductList.value = true;
+        if (activeProductIndex.value < 0) {
+            activeProductIndex.value = direction > 0 ? 0 : count - 1;
+            return;
+        }
+        activeProductIndex.value = (activeProductIndex.value + direction + count) % count;
+    };
+
+    const handleProductEnter = () => {
+        const search = String(productSearch.value || '').trim();
+        if (!search) return;
+        let found = null;
+        if (activeProductIndex.value >= 0) {
+            found = filteredProductOptions.value[activeProductIndex.value] || null;
+        }
+        found = found || pembelian.value.barangs.find((item) =>
+            String(item.barCode || '').trim().toLowerCase() === search.toLowerCase()
+            || String(item.kdPersediaan || '').trim().toLowerCase() === search.toLowerCase()
+        ) || filteredProductOptions.value[0];
+        if (found) {
+            selectProduct(found);
+        }
+    };
     // const currency_list = ref([]);
 
     const pembelian = computed(() => {
@@ -553,7 +989,10 @@
     });
     
     const moveToQty = () => {
-        Inputqty.value?.focus();
+        setTimeout(() => {
+            Inputqty.value?.focus();
+            Inputqty.value?.select();
+        }, 0);
     };
     const focusInput = () => {
         setTimeout(() => {
@@ -706,7 +1145,9 @@
     const reset_form = () => {
         qty.value = 1;
         barcode.value = '';
-        // brg.value = [];
+        productSearch.value = '';
+        showProductList.value = false;
+        brg.value = [];
         // items.value.push({ id: 1, title: '', description: '', rate: 0, quantity: 0, amount: 100, is_tax: false });
 
         // let dt = new Date();
@@ -844,10 +1285,17 @@
     function getCart() {
         // subtotal.value = []
         if (localStorage.getItem('cartItemsP')===null){
-            cartItems.value = localStorage.setItem('cartItemsP', '[]');
+            localStorage.setItem('cartItemsP', '[]');
+            cartItems.value = [];
             subtotal.value = 0
+        }else if(localStorage.getItem('cartItemsP')==='[]'){
+            localStorage.setItem('cartItemsP', '[]');
+            cartItems.value = [];
+            subtotal.value = 0
+            total.value = 0
         }else{
-            cartItems.value = JSON.parse(localStorage.getItem('cartItemsP'));
+            const savedCart = JSON.parse(localStorage.getItem('cartItemsP'));
+            cartItems.value = Array.isArray(savedCart) ? savedCart : [];
             getSubtotal();
             getTotal();
             

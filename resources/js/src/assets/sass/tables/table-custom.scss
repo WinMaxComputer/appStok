@@ -1,4 +1,4 @@
-@import '../../base/base'; // Base Variables
+﻿@use '../../base/base' as *; // Base Variables
 
 .table > :not(:first-child) {
     border-top: none;

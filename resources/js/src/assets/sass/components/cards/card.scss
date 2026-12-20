@@ -1,20 +1,20 @@
+﻿@use '../../../base/base' as *;    // Base Variables
+@use '_card/_card-1' as *;
+@use '_card/_card-2' as *;
+@use '_card/_card-3' as *;
+@use '_card/_card-4' as *;
+@use '_card/_card-5' as *;
+@use '_card/_card-6' as *;
+@use '_card/_card-7' as *;
+@use '_card/_card-8' as *;
+@use '_card/_card-9' as *;
+@use '_card/_media-query' as *;
 //  =================
 //      Imports
 //  =================
 
-@import '../../../base/base';    // Base Variables
 
 //  ===============================
 //       _cards Imports 
 //  ===============================
 
-@import '_card/_card-1';
-@import '_card/_card-2';
-@import '_card/_card-3';
-@import '_card/_card-4';
-@import '_card/_card-5';
-@import '_card/_card-6';
-@import '_card/_card-7';
-@import '_card/_card-8';
-@import '_card/_card-9';
-@import '_card/_media-query';

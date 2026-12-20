@@ -11,6 +11,20 @@
 }
 
 @media (max-width: 991px) {
+    .main-container,
+    #container,
+    #content,
+    .main-content {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    #content {
+        flex: 0 0 100%;
+        margin-left: 0 !important;
+        transition: none;
+    }
+
     .navbar .theme-brand {
         padding: 0.9px 0 0.9px 14px !important;
     }

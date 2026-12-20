@@ -1,18 +1,64 @@
+﻿@use 'forms/theme-checkbox-radio.scss' as *;
+@use 'main.scss' as *;
+@use 'structure.scss' as *;
+@use 'elements/alert.scss' as *;
+@use 'forms/switches.scss' as *;
+@use 'tables/table-custom.scss' as *;
+@use 'dark.scss' as *;
+@use 'style.scss' as *;
 /*main pluging css*/
+
+/*dark css*/
+
+/*custom css*/
+
 @import 'bootstrap/dist/css/bootstrap.min.css';
-@import 'forms/theme-checkbox-radio.scss';
 @import 'perfect-scrollbar.css';
-@import 'main.scss';
-@import 'structure.scss';
-@import 'elements/alert.scss';
-@import 'forms/switches.scss';
 @import 'custom-loader.css';
 @import 'animate.css';
 
-@import 'tables/table-custom.scss';
+/* Compact form controls */
+input[type='text']:not([type='checkbox']):not([type='radio']),
+input[type='search'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='tel'],
+input[type='url'],
+input[type='date'],
+input[type='datetime-local'],
+input[type='time'],
+.form-control,
+.form-control-sm,
+.form-control-lg,
+.form-control.form-control-sm,
+.form-control.form-control-lg,
+.form-select,
+.form-select-sm,
+.form-select-lg {
+    min-height: 34px;
+    height: 34px;
+    padding-top: 6px;
+    padding-right: 10px;
+    padding-bottom: 6px;
+    padding-left: 10px;
+    font-size: 13px;
+    line-height: 20px;
+}
 
-/*dark css*/
-@import 'dark.scss';
+textarea,
+textarea.form-control,
+.form-control textarea {
+    height: auto;
+    min-height: 68px;
+    padding: 7px 10px;
+    line-height: 20px;
+}
 
-/*custom css*/
-@import 'style.scss';
+.input-group-text {
+    min-height: 34px;
+    height: 34px;
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 20px;
+}

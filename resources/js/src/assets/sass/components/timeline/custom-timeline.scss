@@ -1,8 +1,12 @@
+﻿@use '../../../base/base' as *;    // Base Variables
+@use '_timeline/_timeline-profile' as *;
+@use '_timeline/_timeline-modern' as *;
+@use '_timeline/_timeline-alter' as *;
+@use '_timeline/_timeline-basic' as *;
 //  =================
 //      Imports
 //  =================
 
-@import '../../../base/base';    // Base Variables
 
 
 
@@ -11,10 +15,6 @@
 //       _timeline Imports
 //  ===============================
 
-@import '_timeline/_timeline-profile';
-@import '_timeline/_timeline-modern';
-@import '_timeline/_timeline-alter';
-@import '_timeline/_timeline-basic';
 
 
 @media (max-width: 767px) {

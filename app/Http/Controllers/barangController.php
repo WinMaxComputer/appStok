@@ -212,7 +212,6 @@ class barangController extends Controller
                         $kdBarang = $detop[$i]['kdBarang'];
                         $nmBarang = $detop[$i]['nmBarang'];
                         $qty = $detop[$i]['qty'];
-                        $posting = $detop[$i]['posting'];
                         $selisih = $detop[$i]['selisih'];
                         $barangSerial = DB::table('tblbarang')->where('kdBarang', $kdBarang)->lockForUpdate()->first();
                         if ($barangSerial && $barangSerial->serial_enabled) {
@@ -229,7 +228,26 @@ class barangController extends Controller
                                 'created_at' => now(),
                                 'updated_at' => now(),
                             ]]);
-                            $totalOpnum += $total_hpp;
+                            $adjustment = abs((float) $total_hpp);
+                            if ($adjustment > 0) {
+                                $acc_id_k = $detop[$i]['accid_persediaan'];
+                                $acc_id_d = $detop[$i]['accid_biaya'];
+                                insert_gl($kdOpnum, $tglOpnum, $adjustment, 'Opnum', 'JK');
+                                $rgl = DB::table('general_ledger')->where('order_no', $kdOpnum)->latest('notrans')->value('notrans');
+                                if ($total_hpp > 0) {
+                                    $ac = [
+                                        ['rgl' => $rgl, 'acc_id' => $acc_id_d, 'debet' => $adjustment, 'kredit' => 0, 'trans_detail' => 'Opnum kekurangan stok', 'void_flag' => 0],
+                                        ['rgl' => $rgl, 'acc_id' => $acc_id_k, 'debet' => 0, 'kredit' => $adjustment, 'trans_detail' => 'Opnum kekurangan stok', 'void_flag' => 0],
+                                    ];
+                                } else {
+                                    $ac = [
+                                        ['rgl' => $rgl, 'acc_id' => $acc_id_k, 'debet' => $adjustment, 'kredit' => 0, 'trans_detail' => 'Opnum kelebihan stok', 'void_flag' => 0],
+                                        ['rgl' => $rgl, 'acc_id' => $acc_id_d, 'debet' => 0, 'kredit' => $adjustment, 'trans_detail' => 'Opnum kelebihan stok', 'void_flag' => 0],
+                                    ];
+                                }
+                                insert_gl_detail($ac);
+                            }
+                            $totalOpnum += $adjustment;
                             continue;
                         }
                         // $total = $detop[$i]['total'];
@@ -252,65 +270,39 @@ class barangController extends Controller
                         //========cek harga per liter sesuai stok fifo
                         $kdb = $detop[$i]['kdBarang'];
                         $kdtrans = $request[0]['kdOpnum'];
-                        $id_fifo = DB::table('tblstok_fifo')->select('*')->where('kd_barang','=',$kdb)->where('stok', '!=', '0')->min('id');
-                        $stok_fifo = DB::table('tblstok_fifo')->select('*')->where('id', $id_fifo)->first();
-                        // $harga_fifo = DB::table('tblstok_fifo')->select('harga')->where('id', $id_fifo)->first();
-                        // print_r( $stok_fifo );
                         $total_hpp = 0;
                         $sisa = $selisih;
-                        $total_liter = $selisih;
-                        if ($id_fifo) {
-                            // Jika tidak ada stok FIFO yang tersedia, keluar dari loop
-                            // break;
-                            while($sisa > 0){
-                            $idn_fifo = DB::table('tblstok_fifo')->select('*')->where('kd_barang','=',$kdb)->where('stok', '!=', '0')->min('id');
-                            $stokn_fifo = DB::table('tblstok_fifo')->where('id', $idn_fifo)->first();
-                            // $hargan_fifo = DB::table('tblstok_fifo')->where('id', $idn_fifo)->first()->harga;
-
-                            $stokn_fifo = json_decode(json_encode($stokn_fifo), true);
-
-                            if($sisa <= $stokn_fifo['stok']){
-                                DB::table('tblstok_fifo')->where('id', '=', $idn_fifo )->update([
-                                    'stok' => $stokn_fifo['stok'] - $total_liter,
-                                ]);
-                                $total_hpp += $sisa * $stokn_fifo['harga'] ;
-                                insert_trans_stok($kdtrans,$idn_fifo,$sisa,$stokn_fifo['harga']);
-                                $sisa = 0;
-                            }else{
-                                $idnew_fifo = DB::table('tblstok_fifo')->select('*')->where('kd_barang','=',$kdb)->where('stok', '!=', '0')->min('id');
-                                $stoknew_fifo = DB::table('tblstok_fifo')->where('id', $idnew_fifo)->first();
-                                // $harganew_fifo = DB::table('tblstok_fifo')->select('harga')->where('id', $id_fifo)->first()->harga;
-
-                                $stoknew_fifo = json_decode(json_encode($stoknew_fifo), true);
-                                // $new_sisa = $total_liter - $sisa;
-                                
-                                DB::table('tblstok_fifo')->where('id', '=', $idnew_fifo )->update([
-                                    'stok' => $stoknew_fifo['stok'] - $stoknew_fifo['stok'],
-                                ]);
-                                $total_hpp = $stoknew_fifo['stok'] * $stoknew_fifo['harga'] ;
-                                insert_trans_stok($kdtrans,$idnew_fifo,$stoknew_fifo['stok'],$stoknew_fifo['harga']);
-                                $sisa = $total_liter - $stoknew_fifo['stok']; 
-
-                                if($sisa > 0){
-                                    $idnew1_fifo = DB::table('tblstok_fifo')->select('*')->where('kd_barang','=',$kdb)->where('stok', '!=', '0')->min('id');
-                                    $stoknew1_fifo = DB::table('tblstok_fifo')->where('id', $idnew1_fifo)->first();
-                                    // $harganew_fifo = DB::table('tblstok_fifo')->select('harga')->where('id', $id_fifo)->first()->harga;
-
-                                    $stoknew1_fifo = json_decode(json_encode($stoknew1_fifo), true);
-                                    // $new_sisa = $total_liter - $sisa;
-                                    
-                                    DB::table('tblstok_fifo')->where('id', '=', $idnew1_fifo )->update([
-                                        'stok' => $stoknew1_fifo['stok'] - $sisa,
-                                    ]);
-                                    $total_hpp += $sisa * $stoknew1_fifo['harga'] ;
-                                    insert_trans_stok($kdtrans,$idnew1_fifo,$sisa,$stoknew1_fifo['harga']);
-                                    $sisa = 0;
-
-                                }
-                                
-                                // echo $sisa ;
-                            };
+                        $fallbackPrice = (float) ($barangSerial->hrgPokok ?? 0);
+                        if ($fallbackPrice <= 0) {
+                            $fallbackPrice = (float) abs((float) ($detop[$i]['total'] ?? 0) / max(abs((float) $selisih), 1));
                         }
+                        if ($sisa > 0) {
+                            while ($sisa > 0) {
+                                $fifo = DB::table('tblstok_fifo')
+                                    ->where('kd_barang', $kdb)
+                                    ->where('stok', '>', 0)
+                                    ->orderBy('id')
+                                    ->lockForUpdate()
+                                    ->first();
+                                if (!$fifo) {
+                                    $total_hpp += $sisa * $fallbackPrice;
+                                    $sisa = 0;
+                                    break;
+                                }
+                                $taken = min((float) $fifo->stok, (float) $sisa);
+                                DB::table('tblstok_fifo')->where('id', $fifo->id)->decrement('stok', $taken);
+                                $total_hpp += $taken * (float) $fifo->harga;
+                                insert_trans_stok($kdtrans, $fifo->id, $taken, $fifo->harga);
+                                $sisa -= $taken;
+                            }
+                        } elseif ($sisa < 0) {
+                            $surplusQty = abs((float) $sisa);
+                            $unitCost = (float) abs((float) ($detop[$i]['total'] ?? 0) / max($surplusQty, 1));
+                            if ($unitCost <= 0) {
+                                $unitCost = $fallbackPrice;
+                            }
+                            $total_hpp = -($surplusQty * $unitCost);
+                            insert_fifo($tglOpnum, $kdb, $kdtrans, $surplusQty, $unitCost, $surplusQty * $unitCost);
                         }
                         
                         
@@ -331,71 +323,25 @@ class barangController extends Controller
                         ];
 
                         
-                        if($posting === "1"){
-                            $total_harga = $total_hpp ; // $detop[$i]['total'];
-                            $totalOpnum += $total_hpp ;
-                            //===========jurnal
-                            $pphps4 = 10 ; //$detop[0]['pphps4'];
-                            $acc_id_k = $detop[$i]['accid_persediaan']; // acc id yg di debet
-                            $acc_id_d = $detop[$i]['accid_biaya']; // acc id yg di debet
-                            // $accid = $detpro[$i]['accid']; // acc id yg di debet
-                            $accid_kas = '11110'; // $request[0]['subtotal']; // acc id yg di kredit
-
-                            $acc_laba = '32300';
-                            $acc_pph = '23100'; // acc hutang pph
-                            $pphps4_dibayar = $total_harga * $pphps4 / 100 ;
-
-                            $memo = 'Opnum';
-                            $jurnal = 'JK';
-                            insert_gl($kdOpnum,$tglOpnum,$total_harga,$memo,$jurnal);
-                            $rgl = DB::table('general_ledger')->get()->last()->notrans;
-                            $ac = [
-                                [
-                                    'rgl' => $rgl,
-                                    'acc_id' => $acc_id_d,
-                                    'debet' => $total_harga,
-                                    'kredit' => 0,
-                                    'trans_detail' => 'Opnum',
-                                    'void_flag' => 0,
-                                ],
-                                [
-                                    'rgl' => $rgl,
-                                    'acc_id' => $acc_id_k,
-                                    'debet' => 0,
-                                    'kredit' => $total_harga,
-                                    'trans_detail' => 'Opnum',
-                                    'void_flag' => 0,
-                                ],
-                                [
-                                    'rgl' => $rgl,
-                                    'acc_id' => $acc_laba,
-                                    'debet' => $total_harga,
-                                    'kredit' => 0,
-                                    'trans_detail' => 'Opnum',
-                                    'void_flag' => 0,
-                                ],
-                                //=========pph ps 4
-                                [
-                                    'rgl' => $rgl,
-                                    'acc_id' => $accid_kas,
-                                    'debet' => $pphps4_dibayar,
-                                    'kredit' => 0,
-                                    'trans_detail' => 'Trans-biaya',
-                                    'void_flag' => 0,
-                                ],
-                                [
-                                    'rgl' => $rgl,
-                                    'acc_id' => $acc_pph,
-                                    'debet' => 0,
-                                    'kredit' => $pphps4_dibayar,
-                                    'trans_detail' => 'Trans-biaya',
-                                    'void_flag' => 0,
-                                ]
-                                //=====================endpph ps4
-                            ];
-                            
+                        $adjustment = abs((float) $total_hpp);
+                        if ($adjustment > 0) {
+                            $acc_id_k = $detop[$i]['accid_persediaan'];
+                            $acc_id_d = $detop[$i]['accid_biaya'];
+                            insert_gl($kdOpnum, $tglOpnum, $adjustment, 'Opnum', 'JK');
+                            $rgl = DB::table('general_ledger')->where('order_no', $kdOpnum)->latest('notrans')->value('notrans');
+                            if ($selisih > 0) {
+                                $ac = [
+                                    ['rgl' => $rgl, 'acc_id' => $acc_id_d, 'debet' => $adjustment, 'kredit' => 0, 'trans_detail' => 'Opnum kekurangan stok', 'void_flag' => 0],
+                                    ['rgl' => $rgl, 'acc_id' => $acc_id_k, 'debet' => 0, 'kredit' => $adjustment, 'trans_detail' => 'Opnum kekurangan stok', 'void_flag' => 0],
+                                ];
+                            } else {
+                                $ac = [
+                                    ['rgl' => $rgl, 'acc_id' => $acc_id_k, 'debet' => $adjustment, 'kredit' => 0, 'trans_detail' => 'Opnum kelebihan stok', 'void_flag' => 0],
+                                    ['rgl' => $rgl, 'acc_id' => $acc_id_d, 'debet' => 0, 'kredit' => $adjustment, 'trans_detail' => 'Opnum kelebihan stok', 'void_flag' => 0],
+                                ];
+                            }
                             insert_gl_detail($ac);
-                            //===========end jurnal
+                            $totalOpnum += $adjustment;
                         }
                         OpnumDetail::insert($detail);
                 }

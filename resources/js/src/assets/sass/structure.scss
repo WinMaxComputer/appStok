@@ -1,3 +1,6 @@
+﻿@use '_structure/_navbar' as *;
+@use '_structure/_sidebar' as *;
+@use '_structure/_media-query' as *;
 //	=================
 //    	Imports
 //	=================
@@ -112,8 +115,6 @@
 //	     _structure Imports
 //  ===============================
 
-@import '_structure/_navbar';
-@import '_structure/_sidebar';
 
 /*  
     ======================
@@ -180,4 +181,3 @@
     }
 }
 
-@import '_structure/_media-query';

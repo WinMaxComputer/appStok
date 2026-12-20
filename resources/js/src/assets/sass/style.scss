@@ -1,6 +1,7 @@
-@import '../base/color_variables'; // Color Variables
+﻿@use "sass:string";
+@use '../base/color_variables' as *; // Color Variables
 @function get_color($color) {
-    @return '%23' + str-slice('#{$color}', 2, -1);
+    @return '%23' + string.slice('#{$color}', 2, -1);
 }
 .sr-only {
     display: none;

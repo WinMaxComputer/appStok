@@ -1,8 +1,8 @@
+﻿@use '../../../base/base' as *; // Base Variables
 //  =================
 //      Imports
 //  =================
 
-@import '../../../base/base'; // Base Variables
 
 .nav-tabs .dropdown:not(.custom-dropdown-icon):not(.custom-dropdown) .dropdown-menu.show,
 .nav-pills .dropdown:not(.custom-dropdown-icon):not(.custom-dropdown) .dropdown-menu.show {

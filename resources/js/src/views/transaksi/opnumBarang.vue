@@ -6,8 +6,8 @@
                     <div class="page-header">
                         <nav class="breadcrumb-one" aria-label="breadcrumb">
                             <ol class="breadcrumb">
-                                <li class="breadcrumb-item"><a href="javascript:;">Tables</a></li>
-                                <li class="breadcrumb-item active" aria-current="page"><span>Basic</span></li>
+                                <li class="breadcrumb-item"><a href="javascript:;">Transaksi</a></li>
+                                <li class="breadcrumb-item active" aria-current="page"><span>OPNUM Barang</span></li>
                             </ol>
                         </nav>
                     </div>
@@ -15,106 +15,97 @@
             </ul>
         </teleport>
 
-        <div class="row layout-top-spacing">
-            <!-- <div class="nav sidenav">
-                <div class="sidenav-content" v-scroll-spy-active v-scroll-spy-link>
-                    <a href="#tableSimple" class="nav-link">Simple</a>
-                    <a href="#tableHover" class="nav-link">Hover</a>
-                    <a href="#tableStriped" class="nav-link">Striped</a>
-                    <a href="#tableLight" class="nav-link">Light</a>
-                    <a href="#tableCaption" class="nav-link">Caption</a>
-                    <a href="#tableProgress" class="nav-link">Progress</a>
-                    <a href="#tableContextual" class="nav-link">Contextual</a>
-                    <a href="#tableDropdown" class="nav-link">Dropdown</a>
-                    <a href="#tableFooter" class="nav-link">Footer</a>
-                    <a href="#tableCheckbox" class="nav-link">Checkbox</a>
-                </div>
-            </div> -->
-            <div class="row layout-top-spacing">
-                <div class="col-lg-12">
-                    <div class="alert alert-arrow-left alert-icon-left alert-light-info mb-0 text-break">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="feather feather-bell"
-                        >
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        <div class="opnum-page">
+            <div class="opnum-hero mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="hero-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 11l3 3L22 4"></path>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
                         </svg>
-                        Stok Opnum 
+                    </div>
+                    <div>
+                        <h4 class="mb-1">Stok Opname Barang</h4>
+                        <p class="mb-0">Sesuaikan stok fisik dan simpan penyesuaian secara otomatis.</p>
                     </div>
                 </div>
             </div>
 
-            <div class="row layout-top-spacing">
-
-                <div id="tableHover" class="col-lg-12 layout-spacing">
-                    <div class="statbox panel box box-shadow">
-                        <div class="panel-heading">
-                            <div class="row">
-                                <div class="col-xl-12 col-md-12 col-sm-12 col-12">
-                                    <!-- <h4>Hover Table</h4> -->
-                                </div>
-                            </div>
-                        </div>
-                        <div class="d-flex flex-wrap justify-content-center justify-content-sm-start px-3 pt-3 pb-0">
-                            <!-- <div class="row"> -->
-                                <div class="col-md-4">
-                                    <div class="input-group mb-4">
-                                        <input type="text" class="form-control form-control-sm" v-model="headopnum.kdOpnum" disabled>
-                                        <flatPickr v-model="headopnum.tglOpnum" 
-                                            :config="{dateFormat: 'd-m-Y'}"
-                                            class="form-control form-control-sm">
-                                        </flatPickr>
-                                        <button variant="primary" class="btn m-1 btn-primary" @click="simpanOpnum()">Simpan</button>
-                                        <!-- <button variant="primary" class="btn m-1 btn-primary" @click="export_table('pdf')">PDF</button> -->
-                                    </div>
-                                </div>
-                            <!-- </div> -->
-                        </div>
-                        <div class="panel-body">
-                            <v-client-table :data="table_1" :columns="columns" :options="table_option">
-                                <template #kdBarang="props">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <select v-model="posting[props.row.kdBarang]" :disabled="props.row.serial_enabled" class="form-select form-select-sm w-auto">
-                                            <option value="0">Tidak</option>
-                                            <option value="1">Ya</option>
-                                        </select>
-                                        <span>{{ props.row.kdBarang }}</span>
-                                    </div>
-                                </template>
-                                <template #nmBarang="props">{{ props.row.nmBarang }}</template>
-                                <template #stokPersediaan="props">{{ props.row.stokPersediaan }}</template>
-                                <template #namaKtg="props">{{ props.row.namaKtg }}</template>
-                                <template #qty="props">
-                                    <div v-if="props.row.serial_enabled" style="min-width: 220px">
-                                        <textarea v-model="serial_count[props.row.kdBarang]" @input="updateSerialQty(props.row.kdBarang)" class="form-control form-control-sm" rows="3" placeholder="Satu serial per baris; untuk serial baru gunakan serial|harga pokok"></textarea>
-                                        <small>Jumlah: {{ item_now[props.row.kdBarang] || 0 }}. Untuk stok kosong, isi 0 di kolom jumlah. Selisih serial tidak membuat jurnal.</small>
-                                        <input type="number" min="0" v-model="item_now[props.row.kdBarang]" class="form-control form-control-sm" placeholder="Jumlah fisik" />
-                                    </div>
-                                    <div v-else :style="{ width: inp + 'px' }">
-                                        <input type="text" class="form-control form-control-sm" v-model="item_now[props.row.kdBarang]" @keypress="onlyNumber" />
-                                    </div>
-                                </template>
-                                <template #keterangan="props">
-                                    <div :style="{ width: inp + 'px' }">
-                                        <input type="text" class="form-control form-control-sm" v-model="keterangan[props.row.kdBarang]" />
-                                    </div>
-                                </template>
-                                <template #selisih="props">{{ Number(props.row.stokPersediaan || 0) - Number(item_now[props.row.kdBarang] || 0) }}</template>
-                            </v-client-table>
-                        </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4">
+                    <div class="summary-card">
+                        <span class="summary-label">Total Barang</span>
+                        <strong>{{ table_1.length }}</strong>
                     </div>
                 </div>
+                <div class="col-sm-4">
+                    <div class="summary-card shortage">
+                        <span class="summary-label">Kekurangan</span>
+                        <strong>{{ summary.shortage }}</strong>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="summary-card excess">
+                        <span class="summary-label">Kelebihan</span>
+                        <strong>{{ summary.excess }}</strong>
+                    </div>
+                </div>
+            </div>
 
-                
+            <div id="tableHover" class="layout-spacing">
+                <div class="statbox panel box box-shadow opnum-card">
+                    <div class="opnum-toolbar">
+                        <div class="document-fields">
+                            <div class="field-group">
+                                <label>Nomor OPNUM</label>
+                                <input type="text" class="form-control" v-model="headopnum.kdOpnum" disabled>
+                            </div>
+                            <div class="field-group">
+                                <label>Tanggal</label>
+                                <flatPickr v-model="headopnum.tglOpnum" :config="{dateFormat: 'd-m-Y'}" class="form-control">
+                                </flatPickr>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary save-opnum" @click="simpanOpnum()" :disabled="!table_1.length">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Simpan OPNUM
+                        </button>
+                    </div>
+                    <div class="panel-body opnum-table-body">
+                        <v-client-table :data="table_1" :columns="columns" :options="table_option">
+                            <template #kdBarang="props">
+                                <span class="product-code">{{ props.row.kdBarang }}</span>
+                            </template>
+                            <template #nmBarang="props">
+                                <div class="product-name">{{ props.row.nmBarang }}</div>
+                            </template>
+                            <template #stokPersediaan="props">
+                                <span class="stock-value">{{ Number(props.row.stokPersediaan || 0).toLocaleString() }}</span>
+                            </template>
+                            <template #namaKtg="props">
+                                <span class="category-badge">{{ props.row.namaKtg || '-' }}</span>
+                            </template>
+                            <template #qty="props">
+                                <div v-if="props.row.serial_enabled" class="serial-input">
+                                    <textarea v-model="serial_count[props.row.kdBarang]" @input="updateSerialQty(props.row.kdBarang)" class="form-control" rows="3" placeholder="serial1&#10;serial2&#10;serial baru|harga pokok"></textarea>
+                                    <div class="serial-meta">Jumlah: {{ item_now[props.row.kdBarang] || 0 }}</div>
+                                    <input type="number" min="0" v-model="item_now[props.row.kdBarang]" class="form-control qty-input" placeholder="Jumlah fisik" />
+                                </div>
+                                <input v-else type="text" class="form-control qty-input" v-model="item_now[props.row.kdBarang]" @keypress="onlyNumber" />
+                            </template>
+                            <template #keterangan="props">
+                                <input type="text" class="form-control note-input" v-model="keterangan[props.row.kdBarang]" placeholder="Catatan..." />
+                            </template>
+                            <template #selisih="props">
+                                <span :class="differenceClass(props.row)">{{ formatDifference(props.row) }}</span>
+                            </template>
+                        </v-client-table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -141,7 +132,6 @@
     const table_1 = ref([]);
     const item_now = ref({});
     const serial_count = ref({});
-    const posting = ref({});
     const keterangan = ref({});
     const noopnum = ref('');
     const total = ref(0);
@@ -151,7 +141,7 @@
         perPage: 10,
         perPageValues: [5, 10, 20, 50],
         perPageSelect: true,
-        skin: 'table table-hover table-bordered',
+        skin: 'table table-hover align-middle opnum-table',
         columnsClasses: { action: 'actions text-center' },
         pagination: { nav: 'scroll', chunk: 5 },
         texts: {
@@ -175,6 +165,33 @@
         totalOpnum: 0,
     });
 
+    const summary = computed(() => {
+        let shortage = 0;
+        let excess = 0;
+        table_1.value.forEach((item) => {
+            const counted = Number(item_now.value[item.kdBarang] || 0);
+            const difference = Number(item.stokPersediaan || 0) - counted;
+            if (difference > 0) shortage += difference;
+            if (difference < 0) excess += Math.abs(difference);
+        });
+        return { shortage, excess };
+    });
+
+    const getDifference = (row) => Number(row.stokPersediaan || 0) - Number(item_now.value[row.kdBarang] || 0);
+
+    const formatDifference = (row) => {
+        const difference = getDifference(row);
+        if (difference === 0) return '0';
+        return difference > 0 ? `-${difference.toLocaleString()}` : `+${Math.abs(difference).toLocaleString()}`;
+    };
+
+    const differenceClass = (row) => {
+        const difference = getDifference(row);
+        if (difference > 0) return 'difference-badge difference-short';
+        if (difference < 0) return 'difference-badge difference-excess';
+        return 'difference-badge difference-none';
+    };
+
     onMounted(() => {
         bind_data();
         getNoOpnum();
@@ -192,12 +209,10 @@
         item_now.value = {};
         serial_count.value = {};
         keterangan.value = {};
-        posting.value = {};
 
         table_1.value.forEach((item) => {
             item_now.value[item.kdBarang] = item.qty ?? '';
             keterangan.value[item.kdBarang] = item.keterangan ?? '';
-            posting.value[item.kdBarang] = item.posting ?? '0';
         });
     };
 
@@ -236,7 +251,6 @@
                     accid_persediaan: dataArr[i].accid_persediaan,
                     accid_biaya: dataArr[i].accid_biaya,
                     keterangan: ket,
-                    posting: posting.value[rowId] ?? '0',
                     qty: qty,
                     selisih: selisih,
                     total: subtotal,
@@ -291,3 +305,265 @@
     }
 
 </script>
+
+<style scoped>
+.opnum-page {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.opnum-hero {
+    min-height: 92px;
+    display: flex;
+    align-items: center;
+    padding: 18px 22px;
+    border: 1px solid #dbe8f5;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
+}
+
+.opnum-hero h4 {
+    color: #1f2937;
+    font-weight: 700;
+}
+
+.opnum-hero p {
+    color: #7a8599;
+    font-size: 0.875rem;
+}
+
+.hero-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    flex: 0 0 48px;
+    place-items: center;
+    color: #4361ee;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(67, 97, 238, 0.12);
+}
+
+.summary-card {
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border: 1px solid #edf0f5;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(31, 45, 61, 0.05);
+}
+
+.summary-card strong {
+    min-width: 48px;
+    color: #4361ee;
+    font-size: 1.55rem;
+    text-align: right;
+}
+
+.summary-card.shortage strong {
+    color: #e7515a;
+}
+
+.summary-card.excess strong {
+    color: #00b947;
+}
+
+.summary-label {
+    color: #7a8599;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.opnum-card {
+    overflow: hidden;
+    border: 1px solid #edf0f5;
+    border-radius: 14px;
+}
+
+.opnum-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #edf0f5;
+    background: #fff;
+}
+
+.document-fields {
+    display: flex;
+    gap: 12px;
+}
+
+.field-group {
+    width: 220px;
+}
+
+.field-group label {
+    margin-bottom: 6px;
+    color: #606a7a;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.field-group .form-control {
+    height: 40px;
+    border-radius: 8px;
+}
+
+.field-group .form-control:disabled {
+    color: #4361ee;
+    background: #f3f6fb;
+    font-weight: 700;
+}
+
+.save-opnum {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 6px 14px rgba(67, 97, 238, 0.2);
+}
+
+.opnum-table-body {
+    padding: 0;
+}
+
+:deep(.opnum-table thead th) {
+    padding: 13px 12px;
+    border-bottom: 1px solid #e8ecf3;
+    color: #667085;
+    background: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+:deep(.opnum-table tbody td) {
+    padding: 12px;
+    border-color: #edf0f5;
+    vertical-align: middle;
+}
+
+:deep(.opnum-table tbody tr:hover) {
+    background: #fafcff;
+}
+
+.product-code {
+    color: #4361ee;
+    font-weight: 700;
+}
+
+.product-name {
+    min-width: 150px;
+    color: #2f3545;
+    font-weight: 600;
+}
+
+.stock-value {
+    display: inline-block;
+    min-width: 44px;
+    text-align: right;
+    font-weight: 700;
+}
+
+.category-badge {
+    display: inline-block;
+    max-width: 150px;
+    padding: 5px 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    color: #5d6b82;
+    background: #f0f3f8;
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qty-input {
+    width: 100px;
+    border-radius: 8px;
+    text-align: right;
+}
+
+.note-input {
+    width: 180px;
+    border-radius: 8px;
+}
+
+.serial-input {
+    min-width: 230px;
+}
+
+.serial-input textarea {
+    min-height: 72px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+}
+
+.serial-input .qty-input {
+    margin-top: 6px;
+}
+
+.serial-meta {
+    color: #7a8599;
+    font-size: 0.75rem;
+}
+
+.difference-badge {
+    display: inline-flex;
+    min-width: 62px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.difference-short {
+    color: #e7515a;
+    background: #fff0f1;
+}
+
+.difference-excess {
+    color: #009b3a;
+    background: #eafaf0;
+}
+
+.difference-none {
+    color: #7a8599;
+    background: #f1f3f6;
+}
+
+@media (max-width: 768px) {
+    .opnum-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .document-fields {
+        width: 100%;
+    }
+
+    .field-group {
+        width: 50%;
+    }
+
+    .save-opnum {
+        justify-content: center;
+    }
+
+    .summary-card {
+        height: 68px;
+    }
+}
+</style>
